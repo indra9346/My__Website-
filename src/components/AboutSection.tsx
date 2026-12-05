@@ -97,13 +97,13 @@ const AboutSection = () => {
 
           {/* Text side */}
           <motion.div variants={slideRight} className="md:w-3/5">
-            <h3 className="text-2xl font-bold mb-4 text-neon-cyan font-mono">Full-Stack Developer & AI Enthusiast</h3>
+            <h3 className="text-2xl font-bold mb-4 text-neon-cyan font-mono">Forward Deployed Engineer & Full-Stack Developer</h3>
             <div className="space-y-4 text-gray-300">
               <p>
                 Hi! I'm <strong>Indra Kumar</strong>, a <strong>B.E. graduate</strong> in <strong>Artificial Intelligence & Machine Learning</strong> with a passion for building modern, scalable, and user-friendly web applications. I enjoy turning ideas into practical solutions through clean code, thoughtful design, and continuous learning.
               </p>
               <p>
-                I have hands-on experience developing end-to-end web applications using <strong>Java, React.js, JavaScript, HTML, CSS, Hibernate, PostgreSQL, and Supabase</strong>. From designing responsive user interfaces to building backend APIs and managing databases, I enjoy working across the full development lifecycle.
+                I ship <strong>live production software for paying clients</strong>: custom ERPs, e-commerce platforms, job portals, AI apps, and <strong>Zoho, Razorpay and UPI</strong> integrations. I work end to end with <strong>React, TypeScript, Next.js, Node.js, Python (FastAPI), PostgreSQL and Supabase</strong>, from gathering requirements with the client to deployment, SEO and production support.
               </p>
               <p>
                 Beyond web development, I'm passionate about <strong>Artificial Intelligence</strong> and regularly explore AI-powered tools and workflows to improve productivity, automate tasks, and build smarter applications. I believe AI is transforming software development, and I'm excited to be part of that journey.
@@ -123,12 +123,13 @@ const AboutSection = () => {
                 <ul className="grid grid-cols-1 gap-2.5">
                   {[
                     '📍 Based in India',
-                    '💼 Full Stack Developer at Swan Digital Solutions & Hosting Baba',
-                    '🎓 B.E. Graduate in Artificial Intelligence & Machine Learning (2026)',
-                    '💻 Full-Stack Developer',
-                    '⚡ Java • React.js • JavaScript • HTML • CSS • Hibernate • PostgreSQL • Supabase',
+                    '💼 Forward Deployed Engineer & Full Stack Developer at Hosting Baba (Sep 2026 – Present)',
+                    '🏢 Previously Full Stack Developer at Swan Digital Solutions (Jun – Nov 2026)',
+                    '🎓 B.E. in Artificial Intelligence & Machine Learning (2026), CGPA 8.59',
+                    '🚀 20+ live projects: ERPs, e-commerce, job portals and AI apps',
+                    '⚡ React • TypeScript • Next.js • Node.js • Python/FastAPI • PostgreSQL • Supabase • Java',
                     '🤖 Interested in AI, Automation & Modern Web Technologies',
-                    '🚀 Passionate about building scalable, user-focused applications',
+                    '🔗 Zoho Inventory/Books, Razorpay, UPI, WhatsApp and Gemini AI integrations',
                   ].map((fact, i) => (
                     <motion.li
                       key={i}
@@ -184,6 +185,39 @@ const AboutSection = () => {
               </h3>
 
               <div className="relative pl-6 border-l-2 border-dashed border-gray-800/80 space-y-8">
+                {/* Hosting Baba */}
+                <div className="relative group">
+                  <div className="absolute -left-[33px] top-1.5 w-4 h-4 rounded-full bg-gray-900 border-2 border-neon-cyan shadow-[0_0_10px_#03e9f4] group-hover:scale-125 transition-transform duration-300" />
+                  <div className="flex flex-col md:flex-row md:justify-between md:items-start gap-3">
+                    <div className="flex items-start gap-3.5">
+                      <div className="h-11 px-2.5 rounded-xl bg-black/90 border border-neon-cyan/40 flex items-center justify-center shrink-0 shadow-inner group-hover:border-neon-cyan group-hover:scale-105 transition-all overflow-hidden">
+                        <img
+                          src={hostingBabaLogo}
+                          alt="Hosting Baba Logo"
+                          className="h-7 w-auto object-contain"
+                        />
+                      </div>
+                      <div>
+                        <h4 className="text-lg font-bold text-white group-hover:text-neon-cyan transition-colors duration-300">
+                          FORWARD DEPLOYED ENGINEER &amp; FULL STACK DEVELOPER
+                        </h4>
+                        <p className="text-sm font-semibold text-gray-300">
+                          Hosting Baba (WebHostingBaba) · Bengaluru
+                        </p>
+                        <p className="text-xs text-gray-400 mt-1 max-w-md">
+                          Working directly with client businesses, often on-site, to build, deploy and support live software: Grain Bazar e-commerce with two-way Zoho Inventory/Books sync, Driver Hub, Jobs in Kolar, Jobbeku, Jobs in Kerala, EAF Connect and the Hosting Baba domain store.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="text-left md:text-right flex flex-col items-start md:items-end pl-15 md:pl-0 shrink-0">
+                      <span className="text-xs font-mono bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                        Sep 2026 – Present
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
                 {/* Swan Digital Solutions */}
                 <div className="relative group">
                   <div className="absolute -left-[33px] top-1.5 w-4 h-4 rounded-full bg-gray-900 border-2 border-red-500 shadow-[0_0_10px_#ef4444] group-hover:scale-125 transition-transform duration-300" />
@@ -201,50 +235,43 @@ const AboutSection = () => {
                           FULL STACK DEVELOPER
                         </h4>
                         <p className="text-sm font-semibold text-gray-300">
-                          Swan Digital Solutions
+                          Swan Digital Solutions · Bengaluru
                         </p>
                         <p className="text-xs text-gray-400 mt-1 max-w-md">
-                          Designing and developing full-stack web applications, scalable APIs, database architecture, and modern responsive user interfaces.
+                          Built client ERPs and AI apps: SWAN DIGITAL ERP (FastAPI, PostgreSQL), StoneQuarryERP, Melstar ERP, 7 Star Mobiles retail ERP, DRK Fitness gym software, two school management systems and the SDS Tiles AI virtual trial room (Google Gemini).
                         </p>
                       </div>
                     </div>
                     <div className="text-left md:text-right flex flex-col items-start md:items-end pl-15 md:pl-0 shrink-0">
-                      <span className="text-xs font-mono bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                        Present
+                      <span className="text-xs font-mono bg-gray-500/10 border border-gray-500/30 text-gray-300 px-2.5 py-0.5 rounded-full">
+                        Jun 2026 – Nov 2026
                       </span>
                     </div>
                   </div>
                 </div>
 
-                {/* Hosting Baba */}
+
+                {/* Freelance */}
                 <div className="relative group">
-                  <div className="absolute -left-[33px] top-1.5 w-4 h-4 rounded-full bg-gray-900 border-2 border-neon-cyan shadow-[0_0_10px_#03e9f4] group-hover:scale-125 transition-transform duration-300" />
+                  <div className="absolute -left-[33px] top-1.5 w-4 h-4 rounded-full bg-gray-900 border-2 border-amber-400 shadow-[0_0_10px_#fbbf24] group-hover:scale-125 transition-transform duration-300" />
                   <div className="flex flex-col md:flex-row md:justify-between md:items-start gap-3">
                     <div className="flex items-start gap-3.5">
-                      <div className="h-11 px-2.5 rounded-xl bg-black/90 border border-neon-cyan/40 flex items-center justify-center shrink-0 shadow-inner group-hover:border-neon-cyan group-hover:scale-105 transition-all overflow-hidden">
-                        <img
-                          src={hostingBabaLogo}
-                          alt="Hosting Baba Logo"
-                          className="h-7 w-auto object-contain"
-                        />
+                      <div className="w-12 h-12 rounded-xl bg-black/90 border border-amber-400/40 flex items-center justify-center shrink-0 text-amber-300 font-mono font-bold text-lg">
+                        {'</>'}
                       </div>
                       <div>
-                        <h4 className="text-lg font-bold text-white group-hover:text-neon-cyan transition-colors duration-300">
-                          FULL STACK DEVELOPER
+                        <h4 className="text-lg font-bold text-white group-hover:text-amber-300 transition-colors duration-300">
+                          FREELANCE FULL STACK DEVELOPER
                         </h4>
-                        <p className="text-sm font-semibold text-gray-300">
-                          Hosting Baba
-                        </p>
+                        <p className="text-sm font-semibold text-gray-300">Self-employed · Bengaluru</p>
                         <p className="text-xs text-gray-400 mt-1 max-w-md">
-                          Building responsive web solutions, backend integrations, hosting infrastructure services, and performance-tuned web features.
+                          Started freelancing in my final semester: designed, built and deployed websites for client businesses, handling requirements, hosting, domains and launch.
                         </p>
                       </div>
                     </div>
                     <div className="text-left md:text-right flex flex-col items-start md:items-end pl-15 md:pl-0 shrink-0">
-                      <span className="text-xs font-mono bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                        Present
+                      <span className="text-xs font-mono bg-gray-500/10 border border-gray-500/30 text-gray-300 px-2.5 py-0.5 rounded-full">
+                        Jan 2026 – May 2026
                       </span>
                     </div>
                   </div>

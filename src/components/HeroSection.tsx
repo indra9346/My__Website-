@@ -7,7 +7,6 @@ import { useAI } from '../context/AIContext';
 import PeekingRobotButton from './ai/PeekingRobotButton';
 import HeroBackdrop from './hero/HeroBackdrop';
 import ProjectGroupMark from './projects/ProjectGroupMark';
-import swanDigitalLogo from '../assets/swan-digital-logo.png';
 import hostingBabaLogo from '../assets/hosting-baba-logo.png';
 import photo480 from '../assets/profile/indra-kumar-fullstack-480.webp';
 import photo720 from '../assets/profile/indra-kumar-fullstack-720.webp';
@@ -15,11 +14,10 @@ import photo1086 from '../assets/profile/indra-kumar-fullstack-1086.webp';
 import { PROJECTS_QUERY_KEY, PROJECT_GROUPS, buildProjectGroups, fetchProjects, projectGroupMeta } from '@/lib/projects';
 import { goToProjectGroup } from '@/lib/smoothScroll';
 
-const ROLES = ['Full Stack Developer', 'Software Developer', 'Java Developer', 'AI/ML Enthusiast', 'Web Developer'];
+const ROLES = ['Forward Deployed Engineer', 'Full Stack Developer', 'Software Developer', 'ERP & E-commerce Builder', 'AI Apps Developer'];
 
 const CURRENT_ROLES = [
-  { company: 'Hosting Baba', title: 'Full Stack Developer', logo: hostingBabaLogo, wide: true },
-  { company: 'Swan Digital Solutions', title: 'Full Stack Developer', logo: swanDigitalLogo, wide: false },
+  { company: 'Hosting Baba', title: 'Forward Deployed Engineer & Full Stack Developer', logo: hostingBabaLogo, wide: true },
 ];
 
 const CORE_STACK = ['React', 'TypeScript', 'Next.js', 'Java', 'PostgreSQL', 'Supabase'];

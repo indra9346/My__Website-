@@ -14,8 +14,8 @@ export const PROJECT_CATEGORIES = [COMPANY_CATEGORY, 'Client Projects', VENTURE_
 
 // The current workplaces listed in the About section.
 export const COMPANIES = [
+  { name: 'Hosting Baba', role: 'Forward Deployed Engineer & Full Stack Developer', logo: hostingBabaLogo },
   { name: 'Swan Digital Solutions', role: 'Full Stack Developer', logo: swanDigitalLogo },
-  { name: 'Hosting Baba', role: 'Full Stack Developer', logo: hostingBabaLogo },
 ];
 
 export type ProjectStatus = 'completed' | 'ongoing';

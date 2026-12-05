@@ -30,6 +30,18 @@ const ProjectCard = ({ project, index }: { project: Project; index: number }) =>
     null
   );
 
+  // Shown as plain text under the card so visitors see where the link goes.
+  const liveUrl = project.Demo?.trim() || null;
+  let liveHost: string | null = null;
+  if (liveUrl) {
+    try {
+      const url = new URL(liveUrl);
+      liveHost = (url.hostname.replace(/^www\./, '') + url.pathname).replace(/\/$/, '');
+    } catch {
+      liveHost = liveUrl;
+    }
+  }
+
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const x = (e.clientX - rect.left) / rect.width - 0.5;
@@ -115,6 +127,19 @@ const ProjectCard = ({ project, index }: { project: Project; index: number }) =>
           )}
           {!project.Demo && <span className="ml-auto text-xs text-gray-500">Live URL not added yet</span>}
         </div>
+        {liveUrl && liveHost && (
+          <a
+            href={liveUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-3 flex items-center gap-2 rounded-lg border border-neon-cyan/20 bg-neon-cyan/5 px-3 py-2 font-mono text-xs text-neon-cyan hover:bg-neon-cyan/10 hover:border-neon-cyan/50 transition-colors break-all"
+            aria-label={`Open ${project.title ?? 'project'} live site: ${liveHost}`}
+          >
+            <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
+            <span className="min-w-0 truncate">{liveHost}</span>
+            <ExternalLink size={13} className="ml-auto shrink-0" aria-hidden="true" />
+          </a>
+        )}
       </div>
     </motion.div>
   );
