@@ -100,7 +100,7 @@ const HeroPhoto = () => {
           <img
             src={photo720}
             srcSet={`${photo480} 480w, ${photo720} 720w, ${photo1086} 1086w`}
-            sizes="(min-width: 1280px) 440px, (min-width: 1024px) 400px, (min-width: 480px) 420px, 92vw"
+            sizes="(min-width: 1280px) 310px, (min-width: 1024px) 290px, 260px"
             width={1086}
             height={1448}
             alt="K S Indra Kumar, Full-Stack Developer, at his desk with a laptop"

@@ -125,7 +125,7 @@
 .hero-body { grid-area: body; }
 @media (min-width: 1024px) {
   .hero-grid {
-    grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 290px) minmax(0, 1fr);
     grid-template-areas: 'photo intro' 'photo body' 'work work';
     column-gap: 4rem;
     row-gap: 1.5rem;
@@ -135,7 +135,7 @@
   .hero-work { margin-top: 1.75rem; }
 }
 @media (min-width: 1280px) {
-  .hero-grid { grid-template-columns: minmax(0, 440px) minmax(0, 1fr); column-gap: 5rem; }
+  .hero-grid { grid-template-columns: minmax(0, 310px) minmax(0, 1fr); column-gap: 5rem; }
 }
 
 /* intro */
@@ -286,7 +286,8 @@
 }
 
 /* photo */
-.hero-photo { position: relative; width: 100%; max-width: 420px; margin-inline: auto; perspective: 1200px; }
+/* the full poster, kept small: about 260px on phones and 290-310px beside the intro on desktops */
+.hero-photo { position: relative; width: 100%; max-width: 260px; margin-inline: auto; perspective: 1200px; }
 @media (min-width: 1024px) {
   .hero-photo { max-width: none; align-self: center; }
 }
