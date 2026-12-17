@@ -109,7 +109,8 @@
   }
 
   .nav-mobile-backdrop {
-    @apply fixed inset-0 z-40 backdrop-blur-2xl md:hidden;
+    /* above the fixed header (z-50), or the header swallows taps on the close button */
+    @apply fixed inset-0 z-[60] backdrop-blur-2xl md:hidden;
     background-color: hsl(var(--background) / 0.92);
     background-image:
       radial-gradient(circle at top, hsl(var(--primary) / 0.18), transparent 42%),
