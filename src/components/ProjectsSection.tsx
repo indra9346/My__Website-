@@ -16,11 +16,23 @@ import {
   projectGroupMeta,
 } from "@/lib/projects";
 import { goToProjectGroup } from "@/lib/smoothScroll";
+import { ADS_QUERY_KEY, fetchAds, isAdLive } from "@/lib/projectAds";
+import { useSiteSettings } from "@/context/SiteSettingsContext";
+import ProjectAds from "./projects/ProjectAds";
 
 const ProjectCard = ({ project, index }: { project: Project; index: number }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: '-50px' });
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const [expanded, setExpanded] = useState(false);
+  const { visibility } = useSiteSettings();
+  const compact = visibility.compactCards;
+  const { data: allAds } = useQuery({ queryKey: ADS_QUERY_KEY, queryFn: fetchAds, enabled: visibility.projectAds, staleTime: 60_000, retry: 1 });
+  const ads = visibility.projectAds ? (allAds ?? []).filter((ad) => ad.project_id === project.id && isAdLive(ad)) : [];
+  const description = project.Description ?? '';
+  const isLong = compact && (description.length > 60 || description.split('\n').length > 2);
+  const tags = project.Tags ?? [];
+  const shownTags = compact && !expanded ? tags.slice(0, 2) : tags;
   // Keep the two requested featured projects visually complete even if their
   // older Supabase rows have not received the matching image yet.
   const title = project.title?.toLowerCase() ?? '';
@@ -43,6 +55,7 @@ const ProjectCard = ({ project, index }: { project: Project; index: number }) =>
   }
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!visibility.cardTilt) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const x = (e.clientX - rect.left) / rect.width - 0.5;
     const y = (e.clientY - rect.top) / rect.height - 0.5;
@@ -56,8 +69,8 @@ const ProjectCard = ({ project, index }: { project: Project; index: number }) =>
       ref={ref}
       initial={{ opacity: 0, y: 40 }}
       animate={isInView ? { opacity: 1, y: 0 } : {}}
-      transition={{ duration: 0.6, delay: index * 0.1, ease: 'easeOut' }}
-      className="group"
+      transition={{ duration: 0.6, delay: Math.min(index, 7) * 0.07, ease: 'easeOut' }}
+      className={`group h-full min-w-0 ${compact && expanded ? 'max-sm:col-span-2' : ''}`}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       style={{
@@ -65,14 +78,16 @@ const ProjectCard = ({ project, index }: { project: Project; index: number }) =>
         transition: 'transform 0.15s ease-out',
       }}
     >
-      <div className="glass p-5 rounded-xl transition-all duration-500 hover:shadow-[0_0_30px_rgba(3,233,244,0.15)] hover:-translate-y-2 border border-transparent hover:border-neon-cyan/20">
-        <div className="relative h-48 mb-4 overflow-hidden rounded-lg">
+      <div className={`glass flex h-full flex-col ${compact ? 'p-2 sm:p-2.5' : 'p-5'} rounded-xl transition-all duration-500 hover:shadow-[0_0_30px_rgb(var(--neon-cyan)/0.15)] hover:-translate-y-2 border border-transparent hover:border-neon-cyan/20`}>
+        <div className={`relative ${compact ? 'mb-2' : 'mb-4'}`}>
+        <div className={`on-media relative ${compact ? 'h-24 sm:h-28' : 'h-48'} overflow-hidden rounded-lg`}>
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent z-10 opacity-70 group-hover:opacity-90 transition-opacity" />
           <div className="absolute inset-0 bg-gray-800 flex items-center justify-center text-4xl">
             {bannerImage ? (
               <img
                 src={bannerImage}
                 alt={project.title || "Project"}
+                loading="lazy"
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
               />
             ) : (
@@ -80,29 +95,37 @@ const ProjectCard = ({ project, index }: { project: Project; index: number }) =>
             )}
           </div>
           {project.status === 'ongoing' && (
-            <span className="absolute top-3 left-3 z-20 inline-flex items-center gap-1.5 text-xs font-mono bg-black/70 border border-emerald-500/40 text-emerald-400 px-2.5 py-0.5 rounded-full">
+            <span className={`absolute ${compact ? 'top-1.5 left-1.5 text-[0.625rem]' : 'top-3 left-3 text-xs'} z-20 inline-flex items-center gap-1.5 font-mono bg-black/70 border border-emerald-500/40 text-emerald-400 px-2.5 py-0.5 rounded-full`}>
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
               Ongoing
             </span>
           )}
-          <div className="absolute bottom-0 left-0 right-0 p-4 z-20">
-            <h3 className="text-xl font-bold text-white">{project.title}</h3>
+          <div className={`absolute bottom-0 left-0 right-0 z-20 ${compact ? 'p-2' : 'p-4'}`}>
+            <h3 className={`font-bold text-white ${compact ? 'line-clamp-2 text-xs leading-snug sm:text-sm' : 'text-xl'}`}>{project.title}</h3>
           </div>
           {project.is_favorite && (
-            <span className="absolute top-3 right-3 z-20 inline-flex items-center gap-1 rounded-full border border-amber-300/40 bg-black/70 px-2.5 py-1 text-xs font-medium text-amber-200">
-              <Star size={13} fill="currentColor" aria-hidden="true" /> Favorite
+            <span className={`absolute ${compact ? 'top-1.5 right-1.5 px-1.5 py-0.5 text-[0.625rem]' : 'top-3 right-3 px-2.5 py-1 text-xs'} z-20 inline-flex items-center gap-1 rounded-full border border-amber-300/40 bg-black/70 font-medium text-amber-200`}>
+              <Star size={13} fill="currentColor" aria-hidden="true" /> <span className={compact ? 'max-sm:sr-only' : ''}>Favorite</span>
             </span>
           )}
         </div>
-        <div className="mb-4">
-          <p className="text-gray-300 text-sm whitespace-pre-line">{project.Description}</p>
         </div>
-        <div className="flex flex-wrap gap-2 mb-4">
-          {project.Tags?.map((tag, index) => (
-            <span key={index} className="text-xs font-mono px-2 py-1 rounded-full bg-neon-blue/20 text-neon-blue">{tag}</span>
+        <div className={compact ? 'mb-2' : 'mb-4'}>
+          <p className={`text-gray-300 whitespace-pre-line ${compact ? 'text-xs leading-relaxed' : 'text-sm'} ${isLong && !expanded ? 'line-clamp-2' : ''}`}>{project.Description}</p>
+          {isLong && (
+            <button type="button" onClick={() => setExpanded((open) => !open)} aria-expanded={expanded} className="mt-1 text-xs font-medium text-neon-cyan hover:underline">
+              {expanded ? 'Show less' : 'Read more'}
+            </button>
+          )}
+        </div>
+        <div className={`flex flex-wrap ${compact ? `gap-1 mb-2 ${expanded ? '' : 'max-sm:hidden'}` : 'gap-2 mb-4'}`}>
+          {shownTags.map((tag, index) => (
+            <span key={index} className={`font-mono rounded-full bg-neon-blue/20 text-neon-blue ${compact ? 'text-[0.6875rem] px-2 py-0.5' : 'text-xs px-2 py-1'}`}>{tag}</span>
           ))}
+          {tags.length > shownTags.length && <span className="px-1 py-0.5 text-[0.6875rem] text-muted-foreground">+{tags.length - shownTags.length} more</span>}
         </div>
-        <div className="flex items-center justify-between gap-4 mt-auto">
+        <div className="flex flex-wrap items-center gap-2 mt-auto">
+          <ProjectAds ads={ads} projectTitle={project.title ?? 'this project'} />
           {project.github && (
             <motion.a
               href={project.github}
@@ -114,7 +137,7 @@ const ProjectCard = ({ project, index }: { project: Project; index: number }) =>
               <Github size={20} />
             </motion.a>
           )}
-          {project.Demo && (
+          {project.Demo && !compact && (
             <motion.a
               href={project.Demo}
               className="ml-auto inline-flex items-center gap-2 rounded-full border border-neon-cyan/40 px-3 py-1.5 text-sm text-neon-cyan hover:bg-neon-cyan/10 transition-colors"
@@ -132,7 +155,7 @@ const ProjectCard = ({ project, index }: { project: Project; index: number }) =>
             href={liveUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-3 flex items-center gap-2 rounded-lg border border-neon-cyan/20 bg-neon-cyan/5 px-3 py-2 font-mono text-xs text-neon-cyan hover:bg-neon-cyan/10 hover:border-neon-cyan/50 transition-colors break-all"
+            className={`${compact ? 'mt-2 px-2 py-1.5 text-[0.6875rem]' : 'mt-3 px-3 py-2 text-xs'} flex items-center gap-2 rounded-lg border border-neon-cyan/20 bg-neon-cyan/5 font-mono text-neon-cyan hover:bg-neon-cyan/10 hover:border-neon-cyan/50 transition-colors break-all`}
             aria-label={`Open ${project.title ?? 'project'} live site: ${liveHost}`}
           >
             <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
@@ -145,13 +168,16 @@ const ProjectCard = ({ project, index }: { project: Project; index: number }) =>
   );
 };
 
-const ProjectGrid = ({ projects }: { projects: Project[] }) => (
-  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-    {projects.map((project, index) => (
-      <ProjectCard key={project.id} project={project} index={index} />
-    ))}
-  </div>
-);
+const ProjectGrid = ({ projects }: { projects: Project[] }) => {
+  const { compactCards } = useSiteSettings().visibility;
+  return (
+    <div className={compactCards ? 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-3' : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8'}>
+      {projects.map((project, index) => (
+        <ProjectCard key={project.id} project={project} index={index} />
+      ))}
+    </div>
+  );
+};
 
 // Work done at a company: what is still being built first, then what is finished.
 const CompanyProjects = ({ group }: { group: ProjectGroup }) => (
@@ -271,7 +297,7 @@ const ProjectsSection = () => {
           <motion.a
             href="#contact"
             className="btn-neon"
-            whileHover={{ scale: 1.05, boxShadow: '0 0 20px rgba(3,233,244,0.4)' }}
+            whileHover={{ scale: 1.05, boxShadow: '0 0 20px rgb(var(--neon-cyan)/0.4)' }}
             whileTap={{ scale: 0.95 }}
           >
             Contact Me

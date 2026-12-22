@@ -1,0 +1,216 @@
+/* Site themes. Dark is the original look; "light-gold" runs from very light gold to
+   smokey white. The theme is chosen in the admin (Themes page) and set on <html>. */
+
+:root {
+  --neon-blue: 91 143 185;
+  --neon-purple: 123 44 191;
+  --neon-pink: 255 46 99;
+  --neon-cyan: 3 233 244;
+  --gray-50: 249 250 251;
+  --gray-100: 243 244 246;
+  --gray-200: 229 231 235;
+  --gray-300: 209 213 219;
+  --gray-400: 156 163 175;
+  --gray-500: 107 114 128;
+  --gray-600: 75 85 99;
+  --gray-700: 55 65 81;
+  --gray-800: 31 41 55;
+  --gray-900: 17 24 39;
+  --gray-950: 3 7 18;
+  --slate-50: 248 250 252;
+  --slate-100: 241 245 249;
+  --slate-200: 226 232 240;
+  --slate-300: 203 213 225;
+  --slate-400: 148 163 184;
+  --slate-500: 100 116 139;
+  --slate-600: 71 85 105;
+  --slate-700: 51 65 85;
+  --slate-800: 30 41 59;
+  --slate-900: 15 23 42;
+  --slate-950: 2 6 23;
+}
+
+:root[data-theme='light-gold'] {
+  --gray-50: 28 25 18;
+  --gray-100: 36 32 24;
+  --gray-200: 48 43 32;
+  --gray-300: 70 62 46;
+  --gray-400: 92 82 60;
+  --gray-500: 112 100 74;
+  --gray-600: 158 143 108;
+  --gray-700: 217 203 168;
+  --gray-800: 234 225 201;
+  --gray-900: 254 252 246;
+  --gray-950: 255 255 255;
+  --slate-50: 28 25 18;
+  --slate-100: 36 32 24;
+  --slate-200: 48 43 32;
+  --slate-300: 70 62 46;
+  --slate-400: 92 82 60;
+  --slate-500: 112 100 74;
+  --slate-600: 158 143 108;
+  --slate-700: 217 203 168;
+  --slate-800: 234 225 201;
+  --slate-900: 254 252 246;
+  --slate-950: 255 255 255;
+
+  /* accents: antique gold for text and lines, warm bronze and olive as partners */
+  --neon-blue: 122 92 30;
+  --neon-purple: 74 58 28;
+  --neon-pink: 158 58 48;
+  --neon-cyan: 138 98 14;
+
+  --gold-wash: 46 78% 91%;
+  --smoke: 48 18% 96%;
+  --ink: 41 24% 13%;
+
+  --background: var(--smoke);
+  --foreground: var(--ink);
+  --card: 45 45% 98%;
+  --card-foreground: var(--ink);
+  --popover: 45 45% 98%;
+  --popover-foreground: var(--ink);
+  --primary: 40 80% 32%;
+  --primary-foreground: 48 60% 97%;
+  --secondary: 38 62% 26%;
+  --secondary-foreground: 48 60% 97%;
+  --muted: 44 34% 90%;
+  --muted-foreground: 41 20% 34%;
+  --accent: 43 66% 86%;
+  --accent-foreground: 40 60% 18%;
+  --destructive: 6 62% 42%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 43 38% 82%;
+  --input: 43 26% 72%;
+  --ring: 40 80% 36%;
+  color-scheme: light;
+}
+:root[data-theme='light-gold'][data-gold='medium'] { --gold-wash: 45 82% 86%; }
+:root[data-theme='light-gold'][data-gold='rich'] { --gold-wash: 44 84% 80%; }
+
+/* ───────── Light gold: page and shared pieces ───────── */
+[data-theme='light-gold'] body { -webkit-font-smoothing: antialiased; }
+[data-theme='light-gold'] .site-page {
+  background:
+    radial-gradient(60rem 42rem at 88% 4%, hsl(var(--gold-wash)), transparent 70%),
+    linear-gradient(180deg, hsl(var(--gold-wash)) 0, hsl(var(--smoke)) 46rem);
+}
+[data-theme='light-gold'] #projects,
+[data-theme='light-gold'] #contact {
+  background: linear-gradient(180deg, transparent, hsl(var(--gold-wash) / 0.75) 14rem, hsl(var(--gold-wash) / 0.75) calc(100% - 14rem), transparent);
+}
+[data-theme='light-gold'] .glass {
+  background-color: hsl(45 50% 99% / 0.82);
+  border-color: hsl(var(--border));
+  box-shadow: 0 1px 0 #fff inset, 0 18px 36px -28px rgb(92 68 14 / 0.5);
+}
+[data-theme='light-gold'] .bg-neon-cyan.text-black,
+[data-theme='light-gold'] .hover\:bg-neon-cyan:hover { color: #fffaf0; }
+[data-theme='light-gold'] .btn-neon:hover { color: #fffaf0; }
+[data-theme='light-gold'] .section-title::after { background: linear-gradient(90deg, #a87a18, #e9cf86); }
+[data-theme='light-gold'] .gradient-text { background-image: linear-gradient(90deg, #6b4b08, #a87a18); }
+[data-theme='light-gold'] .tool-card::before { background: conic-gradient(from 0deg, transparent, #c79a2a, transparent); }
+[data-theme='light-gold'] .skill-bar-glow { box-shadow: none; background: linear-gradient(90deg, #8a620e, #dcb550) !important; }
+[data-theme='light-gold'] .avatar-reflection { background: radial-gradient(ellipse at center, rgb(168 122 24 / 0.3), transparent 70%); }
+[data-theme='light-gold'] .hero-gradient-bg { background: none; }
+[data-theme='light-gold'] #contact label { text-shadow: none; }
+[data-theme='light-gold'] .cursor-layer { mix-blend-mode: normal; }
+
+/* status colours, dark enough to read on cream */
+[data-theme='light-gold'] :is(.text-emerald-300, .text-emerald-400, .text-green-400) { color: #1c6b45; }
+[data-theme='light-gold'] :is(.text-amber-100, .text-amber-200, .text-amber-300, .text-yellow-400) { color: #83560a; }
+[data-theme='light-gold'] :is(.text-red-300, .text-red-400) { color: #a5301f; }
+[data-theme='light-gold'] .bg-green-900\/50 { background-color: #dcefe2; }
+[data-theme='light-gold'] .bg-yellow-900\/30 { background-color: #f8eac4; }
+[data-theme='light-gold'] :is(.bg-black\/40, .bg-black\/50, .bg-black\/80) { background-color: hsl(45 40% 97% / 0.85); }
+[data-theme='light-gold'] :is(.bg-white\/5, .bg-white\/10) { background-color: rgb(138 98 14 / 0.07); }
+[data-theme='light-gold'] :is(.border-white\/10, .border-white\/20) { border-color: hsl(var(--border)); }
+/* badges and titles that sit on a picture keep their dark backing and light text */
+[data-theme='light-gold'] .on-media .text-emerald-400 { color: #6ee7b7; }
+[data-theme='light-gold'] .on-media .text-amber-200 { color: #fde68a; }
+
+/* ───────── Light gold: hero ───────── */
+[data-theme='light-gold'] .hero {
+  --hero-gold: #94690f;
+  --hero-cyan: #7b590f;
+  --hero-navy: 46 60% 94%;
+  --hero-card: hsl(45 60% 99% / 0.78);
+  --hero-card-border: hsl(43 42% 80%);
+  background: transparent;
+}
+[data-theme='light-gold'] .hero-backdrop { display: none; }
+[data-theme='light-gold'] .hero-eyebrow,
+[data-theme='light-gold'] .hero-stack li { background: hsl(45 60% 99% / 0.75); border-color: hsl(43 42% 78%); color: #4c3b13; }
+[data-theme='light-gold'] :is(.hero-hello, .hero-summary, .hero-fact) { color: #4a4333; }
+[data-theme='light-gold'] :is(.hero-name, .hero-role-card strong, .hero-work-title, .work-card) { color: #2a2417; }
+[data-theme='light-gold'] :is(.hero-role-card small, .hero-work-count, .work-card-meta, .work-card-arrow) { color: #655a40; }
+[data-theme='light-gold'] .hero-label { color: #1c6b45; }
+[data-theme='light-gold'] .hero-name-accent {
+  background-image: linear-gradient(100deg, #7a560a 0%, #a87a18 22%, #c9992c 42%, #8d660f 62%, #b8891f 84%, #7a560a 100%);
+}
+[data-theme='light-gold'] .hero-cta-primary { background: linear-gradient(180deg, #3b3016, #241d0d); color: #fbeec4; box-shadow: 0 14px 30px -16px rgb(60 42 4 / 0.8); }
+[data-theme='light-gold'] .hero-cta-primary:hover { box-shadow: 0 18px 34px -14px rgb(60 42 4 / 0.8); }
+[data-theme='light-gold'] .hero-cta-ghost { background: hsl(45 60% 99% / 0.7); border-color: #c4a75e; color: #3b3016; }
+[data-theme='light-gold'] .hero-cta-ghost:hover { background: #fff; border-color: #94690f; }
+[data-theme='light-gold'] .hero-photo-glow { background: radial-gradient(closest-side, rgb(214 170 60 / 0.4), transparent 75%); }
+[data-theme='light-gold'] .hero-photo-outline { border-color: #dcc68c; }
+[data-theme='light-gold'] .hero-photo-card { box-shadow: 0 30px 60px -30px rgb(92 68 14 / 0.65), 0 0 0 1px #e4d3a3; }
+[data-theme='light-gold'] .hero-work-rule { background: linear-gradient(90deg, #c4a75e, transparent); }
+[data-theme='light-gold'] .work-card::before { background: radial-gradient(120% 80% at 100% 0%, rgb(222 180 72 / 0.3), transparent 55%); }
+[data-theme='light-gold'] .work-card:is(:hover, :focus-visible) { box-shadow: 0 18px 34px -22px rgb(92 68 14 / 0.7); }
+[data-theme='light-gold'] .group-mark-icon { background: hsl(var(--gold-wash)); border-color: #dcc68c; color: #7b590f; }
+[data-theme='light-gold'] .work-card-meta-wait { background: #e4d9ba; }
+[data-theme='light-gold'] .project-group[data-arrived='true'] .project-group-head { animation-name: group-arrive-gold; }
+@keyframes group-arrive-gold {
+  0% { background-color: rgb(222 180 72 / 0.4); box-shadow: 0 0 0 1px rgb(168 122 24 / 0.6); }
+  100% { background-color: transparent; box-shadow: 0 0 0 1px transparent; }
+}
+
+/* ───────── 3D pattern behind the page (admin switch) ───────── */
+.site-pattern { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+
+/* ───────── Compact layout (admin switch): no empty space between or inside blocks ───────── */
+[data-compact='true'] .site-page > section:not(.hero) { padding-block: 2.25rem; min-height: 0; }
+[data-compact='true'] .site-page > footer { padding-block: 1.25rem; }
+[data-compact='true'] .hero-inner { padding-top: 5.25rem; padding-bottom: 1.25rem; }
+[data-compact='true'] .hero-grid { gap: 1.1rem; }
+[data-compact='true'] :is(.hero-label, .hero-actions) { margin-top: 1rem; }
+[data-compact='true'] .hero-ai { padding-top: 2.75rem; }
+[data-compact='true'] .hero-scroll { display: none; }
+[data-compact='true'] .work-card { min-height: 0; padding: 0.65rem 0.75rem; }
+[data-compact='true'] .work-card-index { margin-top: 0.45rem; }
+[data-compact='true'] .work-card-title { font-size: 0.87rem; }
+[data-compact='true'] .work-card-meta { padding-top: 0.25rem; }
+[data-compact='true'] .section-title { margin-bottom: 0.9rem; padding-bottom: 0.35rem; }
+[data-compact='true'] .site-page > section > .container p.mb-8,
+[data-compact='true'] .site-page > section > .container p.mb-12 { margin-bottom: 1.1rem; }
+[data-compact='true'] #about :is(.mt-10, .mt-20) { margin-top: 1.25rem; }
+[data-compact='true'] #about .pt-16 { padding-top: 1.5rem; }
+[data-compact='true'] #about .mb-14 { margin-bottom: 1.5rem; }
+[data-compact='true'] #about .mb-6 { margin-bottom: 0.9rem; }
+[data-compact='true'] #about :is(.space-y-8, .space-y-10) > :not([hidden]) ~ :not([hidden]) { margin-top: 0.9rem; }
+[data-compact='true'] #about :is(.gap-10, .gap-12) { gap: 1.75rem; }
+[data-compact='true'] :is(#skills, #contact, #about) .glass:not(form) { padding: 0.85rem 1rem; gap: 0.75rem; }
+[data-compact='true'] #contact form { padding: 1.1rem; }
+[data-compact='true'] #contact form > :not([hidden]) ~ :not([hidden]) { margin-top: 0.8rem; }
+[data-compact='true'] #contact textarea { height: 6.5rem; }
+[data-compact='true'] #contact .space-y-8 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem; }
+[data-compact='true'] #contact .mt-12 { margin-top: 1.25rem; }
+[data-compact='true'] #skills :is(.gap-6, .gap-4) { gap: 0.75rem; }
+[data-compact='true'] #skills .mb-10 { margin-bottom: 1rem; }
+[data-compact='true'] #skills .mt-16 { margin-top: 1.5rem; }
+[data-compact='true'] #skills h3.mb-6 { margin-bottom: 0.8rem; }
+[data-compact='true'] #skills .glass h3 { font-size: 0.95rem; }
+[data-compact='true'] #skills .tool-card { padding: 0.4rem 0.9rem; font-size: 0.85rem; }
+[data-compact='true'] .project-group { margin-bottom: 1.75rem; }
+[data-compact='true'] .project-group-head { margin-bottom: 1rem; padding-block: 0.4rem 0.6rem; }
+[data-compact='true'] #projects > .container > nav { margin-bottom: 1.25rem; }
+[data-compact='true'] #projects h4 { margin-bottom: 0.7rem; }
+[data-compact='true'] #projects .mb-10 { margin-bottom: 1.25rem; }
+[data-compact='true'] #projects .mt-12 { margin-top: 1rem; }
+
+/* The robot button keeps its dark face and cyan lettering on the light page. */
+[data-theme='light-gold'] .hero-ai { --neon-cyan: 3 233 244; }
+[data-theme='light-gold'] .hero-ai svg path[fill^='rgba(0,0,0'] { fill: #17140d; }
+
+[data-theme='light-gold'] .admin-mark { opacity: 0.1; }

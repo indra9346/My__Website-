@@ -2,9 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import type { MouseEvent, PointerEvent } from 'react';
 import { motion, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowDown, ArrowDownCircle, ArrowDownRight, FileText, GraduationCap, Mail, MapPin } from 'lucide-react';
+import { Clapperboard, ArrowDown, ArrowDownCircle, ArrowDownRight, FileText, GraduationCap, Mail, MapPin, Play } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import '@/styles/ai-content.css';
 import { useAI } from '../context/AIContext';
+import { useSiteSettings } from '../context/SiteSettingsContext';
 import PeekingRobotButton from './ai/PeekingRobotButton';
+import AvatarIntro from './avatar/AvatarIntro';
+import { useHeroIntro } from './avatar/useHeroIntro';
 import HeroBackdrop from './hero/HeroBackdrop';
 import ProjectGroupMark from './projects/ProjectGroupMark';
 import hostingBabaLogo from '../assets/hosting-baba-logo.png';
@@ -165,10 +170,13 @@ const WorkCards = () => {
 
 const HeroSection = () => {
   const { enterAIMode } = useAI();
+  const { visibility } = useSiteSettings();
+  const intro = useHeroIntro();
 
   return (
     <section id="home" className="hero">
       <HeroBackdrop />
+      {intro.available && <AvatarIntro options={intro.avatar} playRequest={intro.playRequest} />}
 
       <div className="hero-inner container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="hero-grid">
@@ -260,12 +268,29 @@ const HeroSection = () => {
                 <Mail size={17} aria-hidden="true" />
                 Get in touch
               </a>
+              {intro.available && (
+                <button type="button" onClick={intro.play} className="hero-cta hero-cta-ghost">
+                  <Play size={16} aria-hidden="true" />
+                  Play my intro
+                </button>
+              )}
             </motion.div>
 
+            {visibility.aiContent && (
+              <motion.div className="hero-ai hero-content" variants={rise}>
+                <Link to="/ai-content" className="hero-content-link">
+                  <Clapperboard size={19} aria-hidden="true" />
+                  AI Content
+                </Link>
+              </motion.div>
+            )}
+
             {/* A small robot lives in this button: it peeks out and beckons visitors in. */}
-            <motion.div className="hero-ai" variants={rise}>
-              <PeekingRobotButton onClick={enterAIMode} />
-            </motion.div>
+            {visibility.aiModeButton && (
+              <motion.div className="hero-ai" variants={rise}>
+                <PeekingRobotButton onClick={enterAIMode} />
+              </motion.div>
+            )}
           </motion.div>
         </div>
 

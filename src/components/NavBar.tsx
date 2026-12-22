@@ -1,12 +1,15 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Menu, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Clapperboard, Menu, X } from 'lucide-react';
 import { FaGithub, FaLinkedin, FaEnvelope } from 'react-icons/fa';
 import { motion } from 'framer-motion';
 import MobileNavOverlay from './nav/MobileNavOverlay';
+import { useSiteSettings } from '@/context/SiteSettingsContext';
 import { useAI } from '../context/AIContext';
 
 const NavBar = () => {
   const { enterAIMode } = useAI();
+  const { visibility } = useSiteSettings();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState('home');
@@ -181,7 +184,7 @@ const NavBar = () => {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-4 py-2 rounded-md font-medium text-sm border border-neon-cyan text-neon-cyan hover:bg-neon-cyan hover:text-black transition-all"
-                whileHover={{ scale: 1.05, boxShadow: '0 0 15px rgba(3,233,244,0.4)' }}
+                whileHover={{ scale: 1.05, boxShadow: '0 0 15px rgb(var(--neon-cyan)/0.4)' }}
                 whileTap={{ scale: 0.95 }}
               >
                 View Resume
@@ -190,19 +193,26 @@ const NavBar = () => {
                 href="/resume.pdf"
                 download="K_S_Indra_Kumar_Resume.pdf"
                 className="px-4 py-2 rounded-md font-medium text-sm bg-neon-purple text-white hover:bg-neon-purple/80 transition-all"
-                whileHover={{ scale: 1.05, boxShadow: '0 0 15px rgba(123,44,191,0.4)' }}
+                whileHover={{ scale: 1.05, boxShadow: '0 0 15px rgb(var(--neon-purple)/0.4)' }}
                 whileTap={{ scale: 0.95 }}
               >
                 Download Resume
               </motion.a>
+              {visibility.aiContent && (
+                <Link to="/ai-content" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md font-medium text-sm border border-neon-cyan text-neon-cyan hover:bg-neon-cyan/10 transition-colors">
+                  <Clapperboard size={15} aria-hidden="true" /> AI Content
+                </Link>
+              )}
+              {visibility.aiModeButton && (
               <motion.button
                 onClick={enterAIMode}
-                className="px-4 py-2 rounded-md font-mono text-xs border border-neon-cyan text-neon-cyan bg-black/50 hover:bg-neon-cyan hover:text-black transition-all shadow-[0_0_10px_rgba(3,233,244,0.2)] hover:shadow-[0_0_20px_rgba(3,233,244,0.5)] font-bold uppercase tracking-wider"
+                className="px-4 py-2 rounded-md font-mono text-xs border border-neon-cyan text-neon-cyan bg-black/50 hover:bg-neon-cyan hover:text-black transition-all shadow-[0_0_10px_rgb(var(--neon-cyan)/0.2)] hover:shadow-[0_0_20px_rgb(var(--neon-cyan)/0.5)] font-bold uppercase tracking-wider"
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
               >
                 Go Into AI Mode
               </motion.button>
+              )}
             </div>
 
             {/* Social Links */}
@@ -239,6 +249,7 @@ const NavBar = () => {
         activeSection={activeSection}
         navItems={navItems}
         socialLinks={socialLinks}
+        showAiContent={visibility.aiContent}
         onClose={() => setIsMobileMenuOpen(false)}
         onSectionSelect={handleMobileNavSelect}
       />

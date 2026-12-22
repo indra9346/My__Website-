@@ -47,7 +47,7 @@ const ContactSection = () => {
   };
 
   const inputClass =
-    'w-full px-4 py-3 bg-gray-900/90 border border-gray-600 rounded-lg text-white transition-all duration-300 focus:outline-none focus:border-neon-cyan focus:shadow-[0_0_15px_rgba(3,233,244,0.15)] placeholder:text-gray-500';
+    'w-full px-4 py-3 bg-gray-900/90 border border-gray-600 rounded-lg text-foreground transition-all duration-300 focus:outline-none focus:border-neon-cyan focus:shadow-[0_0_15px_rgb(var(--neon-cyan)/0.15)] placeholder:text-gray-500';
 
   return (
     <section id="contact" className="py-24 bg-black/30" ref={ref}>
@@ -193,7 +193,7 @@ const ContactSection = () => {
                 type="submit"
                 disabled={isSending}
                 className="btn-neon w-full flex items-center justify-center gap-2 disabled:opacity-50 bg-gray-900/90"
-                whileHover={{ scale: 1.02, boxShadow: '0 0 25px rgba(3,233,244,0.4)' }}
+                whileHover={{ scale: 1.02, boxShadow: '0 0 25px rgb(var(--neon-cyan)/0.4)' }}
                 whileTap={{ scale: 0.98 }}
               >
                 {isSending ? (

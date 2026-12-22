@@ -112,11 +112,11 @@ const CustomCursor = () => {
       {/* Primary Dot (Center Core) */}
       <div
         ref={dotRef}
-        className="fixed top-0 left-0 pointer-events-none z-[9999] will-change-transform mix-blend-screen"
+        className="fixed top-0 left-0 pointer-events-none z-[9999] will-change-transform mix-blend-screen cursor-layer"
       >
         <div
           className={`rounded-full transition-all duration-200 ${
-            isHovering ? 'bg-neon-purple shadow-[0_0_10px_#7B2CBF]' : 'bg-neon-cyan shadow-[0_0_8px_#03e9f4]'
+            isHovering ? 'bg-neon-purple shadow-[0_0_10px_rgb(var(--neon-purple))]' : 'bg-neon-cyan shadow-[0_0_8px_rgb(var(--neon-cyan))]'
           }`}
           style={{
             width: isHovering ? 8 : 8,
@@ -132,10 +132,10 @@ const CustomCursor = () => {
         style={{
           width: isHovering ? 50 : 40,
           height: isHovering ? 50 : 40,
-          color: isHovering ? '#7B2CBF' : '#03e9f4',
+          color: isHovering ? 'rgb(var(--neon-purple))' : 'rgb(var(--neon-cyan))',
           filter: isHovering 
-            ? 'drop-shadow(0 0 8px rgba(123, 44, 191, 0.8))' 
-            : 'drop-shadow(0 0 4px rgba(3, 233, 244, 0.4))',
+            ? 'drop-shadow(0 0 8px rgb(var(--neon-purple) / 0.8))' 
+            : 'drop-shadow(0 0 4px rgb(var(--neon-cyan) / 0.4))',
         }}
       >
         {isHovering ? (
@@ -167,7 +167,7 @@ const CustomCursor = () => {
       {/* Cybernetic Particle Tail - Echo 1 */}
       <div
         ref={echo1Ref}
-        className="fixed top-0 left-0 pointer-events-none z-[9997] will-change-transform mix-blend-screen"
+        className="fixed top-0 left-0 pointer-events-none z-[9997] will-change-transform mix-blend-screen cursor-layer"
       >
         <div
           className="rounded-full bg-neon-cyan/50 shadow-[0_0_6px_rgba(3,233,244,0.3)]"
@@ -178,7 +178,7 @@ const CustomCursor = () => {
       {/* Cybernetic Particle Tail - Echo 2 */}
       <div
         ref={echo2Ref}
-        className="fixed top-0 left-0 pointer-events-none z-[9996] will-change-transform mix-blend-screen"
+        className="fixed top-0 left-0 pointer-events-none z-[9996] will-change-transform mix-blend-screen cursor-layer"
       >
         <div
           className="rounded-full bg-neon-cyan/25 shadow-[0_0_4px_rgba(3,233,244,0.15)]"

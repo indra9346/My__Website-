@@ -5,8 +5,10 @@ import myPhoto from '../assets/myphoto.jpg';
 import swanDigitalLogo from '../assets/swan-digital-logo.png';
 import hostingBabaLogo from '../assets/hosting-baba-logo.png';
 import RobotAssistant from './RobotAssistant';
+import { useSiteSettings } from '@/context/SiteSettingsContext';
 
 const AboutSection = () => {
+  const { visibility } = useSiteSettings();
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: '-100px' });
 
@@ -56,7 +58,7 @@ const AboutSection = () => {
                 transition={{ duration: 0.3 }}
               >
                 <div className="absolute -inset-1 rounded-xl bg-gradient-to-r from-neon-cyan via-neon-purple to-neon-blue opacity-70 blur-sm animate-glow" />
-                <div className="relative w-full h-full rounded-xl border-2 border-neon-cyan/50 overflow-hidden shadow-[0_0_20px_rgba(3,233,244,0.3)]">
+                <div className="relative w-full h-full rounded-xl border-2 border-neon-cyan/50 overflow-hidden shadow-[0_0_20px_rgb(var(--neon-cyan)/0.3)]">
                   <img src={myPhoto} alt="Indra Kumar" className="w-full h-full object-cover object-top" />
                 </div>
               </motion.div>
@@ -81,7 +83,7 @@ const AboutSection = () => {
                   href={s.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-10 h-10 flex items-center justify-center rounded-full border border-gray-700 text-muted-foreground hover:text-neon-cyan hover:border-neon-cyan hover:shadow-[0_0_15px_rgba(3,233,244,0.3)] transition-all duration-300"
+                  className="w-10 h-10 flex items-center justify-center rounded-full border border-gray-700 text-muted-foreground hover:text-neon-cyan hover:border-neon-cyan hover:shadow-[0_0_15px_rgb(var(--neon-cyan)/0.3)] transition-all duration-300"
                   aria-label={s.label}
                   whileHover={{ y: -4, scale: 1.15 }}
                   whileTap={{ scale: 0.9 }}
@@ -154,7 +156,7 @@ const AboutSection = () => {
             <motion.a
               href="#contact"
               className="btn-neon inline-block mt-6"
-              whileHover={{ scale: 1.05, boxShadow: '0 0 20px rgba(3,233,244,0.4)' }}
+              whileHover={{ scale: 1.05, boxShadow: '0 0 20px rgb(var(--neon-cyan)/0.4)' }}
               whileTap={{ scale: 0.95 }}
             >
               Get In Touch
@@ -164,7 +166,8 @@ const AboutSection = () => {
 
         {/* Education and AI Assistant Sub-section */}
         <div className="mt-20 pt-16 border-t border-gray-800 flex flex-col lg:flex-row gap-12 items-start">
-          {/* Left Column: Robot Assistant */}
+          {/* Left Column: Robot Assistant (admin switch) */}
+          {visibility.aiCorePanel && (
           <div className="w-full lg:w-5/12 flex flex-col items-center">
             <h3 className="text-xl font-mono text-neon-cyan mb-6 self-start flex items-center gap-2">
               <span className="text-neon-cyan">&lt;</span>
@@ -173,9 +176,10 @@ const AboutSection = () => {
             </h3>
             <RobotAssistant />
           </div>
+          )}
 
           {/* Right Column: High-tech Timeline */}
-          <div className="w-full lg:w-7/12">
+          <div className={visibility.aiCorePanel ? 'w-full lg:w-7/12' : 'w-full'}>
             {/* Professional Experience Matrix */}
             <div className="mb-14">
               <h3 className="text-xl font-mono text-neon-cyan mb-6 flex items-center gap-2">
@@ -198,7 +202,7 @@ const AboutSection = () => {
                         />
                       </div>
                       <div>
-                        <h4 className="text-lg font-bold text-white group-hover:text-neon-cyan transition-colors duration-300">
+                        <h4 className="text-lg font-bold text-foreground group-hover:text-neon-cyan transition-colors duration-300">
                           FORWARD DEPLOYED ENGINEER &amp; FULL STACK DEVELOPER
                         </h4>
                         <p className="text-sm font-semibold text-gray-300">
@@ -231,7 +235,7 @@ const AboutSection = () => {
                         />
                       </div>
                       <div>
-                        <h4 className="text-lg font-bold text-white group-hover:text-red-400 transition-colors duration-300">
+                        <h4 className="text-lg font-bold text-foreground group-hover:text-red-400 transition-colors duration-300">
                           FULL STACK DEVELOPER
                         </h4>
                         <p className="text-sm font-semibold text-gray-300">
@@ -260,7 +264,7 @@ const AboutSection = () => {
                         {'</>'}
                       </div>
                       <div>
-                        <h4 className="text-lg font-bold text-white group-hover:text-amber-300 transition-colors duration-300">
+                        <h4 className="text-lg font-bold text-foreground group-hover:text-amber-300 transition-colors duration-300">
                           FREELANCE FULL STACK DEVELOPER
                         </h4>
                         <p className="text-sm font-semibold text-gray-300">Self-employed · Bengaluru</p>
@@ -292,7 +296,7 @@ const AboutSection = () => {
                 <div className="absolute -left-[33px] top-1.5 w-4 h-4 rounded-full bg-gray-900 border-2 border-neon-cyan shadow-[0_0_10px_#03e9f4] group-hover:scale-125 transition-transform duration-300" />
                 <div className="flex flex-col md:flex-row md:justify-between md:items-start gap-2">
                   <div>
-                    <h4 className="text-lg font-bold text-white group-hover:text-neon-cyan transition-colors duration-300">
+                    <h4 className="text-lg font-bold text-foreground group-hover:text-neon-cyan transition-colors duration-300">
                       SJC Institute of Technology
                     </h4>
                     <p className="text-sm font-mono text-gray-400 mt-1">
@@ -316,7 +320,7 @@ const AboutSection = () => {
                 <div className="absolute -left-[33px] top-1.5 w-4 h-4 rounded-full bg-gray-900 border-2 border-neon-purple shadow-[0_0_10px_#7B2CBF] group-hover:scale-125 transition-transform duration-300" />
                 <div className="flex flex-col md:flex-row md:justify-between md:items-start gap-2">
                   <div>
-                    <h4 className="text-lg font-bold text-white group-hover:text-neon-purple transition-colors duration-300">
+                    <h4 className="text-lg font-bold text-foreground group-hover:text-neon-purple transition-colors duration-300">
                       LRG Naidu JR. College
                     </h4>
                     <p className="text-sm font-mono text-gray-400 mt-1">
@@ -340,7 +344,7 @@ const AboutSection = () => {
                 <div className="absolute -left-[33px] top-1.5 w-4 h-4 rounded-full bg-gray-900 border-2 border-neon-blue shadow-[0_0_10px_#5B8FB9] group-hover:scale-125 transition-transform duration-300" />
                 <div className="flex flex-col md:flex-row md:justify-between md:items-start gap-2">
                   <div>
-                    <h4 className="text-lg font-bold text-white group-hover:text-neon-blue transition-colors duration-300">
+                    <h4 className="text-lg font-bold text-foreground group-hover:text-neon-blue transition-colors duration-300">
                       LRG Vidyalayam (EM)
                     </h4>
                     <p className="text-sm font-mono text-gray-400 mt-1">

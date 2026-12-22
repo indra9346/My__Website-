@@ -1,0 +1,87 @@
+/* Avatar intro: a stage laid over the first screen of the hero (or the admin preview box). */
+.avatar-stage {
+  --stage: 222 47% 9%;
+  --stage-ink: #f4f7ff;
+  --stage-soft: #b9d2ff;
+  --stage-line: rgb(3 233 244 / 0.45);
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 100vh;
+  height: 100svh;
+  max-height: 100%;
+  z-index: 30;
+  overflow: hidden;
+  container-type: size;
+  background: linear-gradient(180deg, hsl(var(--stage) / 0.9), hsl(var(--stage) / 0.96));
+  backdrop-filter: blur(14px);
+}
+[data-theme='light-gold'] .avatar-stage {
+  --stage: 46 62% 94%;
+  --stage-ink: #2a2417;
+  --stage-soft: #7b590f;
+  --stage-line: rgb(178 134 38 / 0.55);
+}
+.avatar-figure {
+  position: absolute;
+  left: 68%;
+  bottom: 4%;
+  width: max-content;
+  margin-left: -12rem;
+  min-width: 24rem;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  will-change: transform;
+}
+.avatar-figure img { position: relative; z-index: 1; height: 100%; width: auto; max-width: 24rem; object-fit: contain; object-position: 50% 100%; user-select: none; }
+.avatar-shadow { position: absolute; bottom: -0.6rem; left: 50%; width: 15rem; height: 1.6rem; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, rgb(40 28 4 / 0.42), transparent); }
+.avatar-panel { position: absolute; left: max(2rem, 8cqw); top: 50%; width: min(34rem, 42cqw); transform: translateY(-38%); }
+.avatar-lines { min-height: 13rem; display: flex; align-items: flex-end; }
+.avatar-label { margin-bottom: 0.7rem; color: var(--stage-soft); font: 600 0.95rem/1.3 'Poppins', 'Inter', sans-serif; }
+.avatar-text { color: var(--stage-ink); font: 600 clamp(1.35rem, 2.7cqw, 2.15rem)/1.28 'Poppins', 'Inter', sans-serif; letter-spacing: -0.012em; text-wrap: balance; }
+.avatar-progress { display: flex; gap: 0.4rem; margin: 1.5rem 0 1.2rem; }
+.avatar-progress span { height: 3px; flex: 0 1 3.2rem; border-radius: 9px; background: var(--stage-line); opacity: 0.45; transition: opacity 0.4s, background-color 0.4s; }
+.avatar-progress span[data-state='now'],
+.avatar-progress span[data-state='done'] { background: var(--stage-soft); opacity: 1; }
+.avatar-controls { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.avatar-button { display: inline-flex; min-height: 2.75rem; align-items: center; gap: 0.5rem; padding: 0.55rem 1.1rem; border-radius: 999px; border: 1px solid var(--stage-line); color: var(--stage-ink); font-size: 0.9rem; font-weight: 600; }
+.avatar-button:hover { background: rgb(178 134 38 / 0.14); }
+.avatar-button:focus-visible { outline: 2px solid var(--stage-soft); outline-offset: 2px; }
+.avatar-button-main { background: var(--stage-ink); border-color: transparent; color: hsl(var(--stage)); }
+.avatar-button-main:hover { background: var(--stage-ink); opacity: 0.88; }
+
+/* live clips: the person walks across the whole stage and the words become subtitles */
+.avatar-live { position: absolute; inset: 0; visibility: hidden; }
+.avatar-live[data-visible='true'] { visibility: visible; }
+.avatar-live :is(video, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
+.avatar-stage[data-live='true'] .avatar-panel {
+  left: max(1.5rem, 5cqw); top: auto; bottom: 1.6rem; width: min(27rem, 33cqw); transform: none; z-index: 2;
+  padding: 0.9rem 1.3rem 1rem; border-radius: 18px; border: 1px solid var(--stage-line); background: hsl(var(--stage) / 0.9);
+}
+.avatar-stage[data-live='true'] .avatar-lines { min-height: 5.4rem; align-items: flex-start; }
+.avatar-stage[data-live='true'] .avatar-label { margin-bottom: 0.2rem; font-size: 0.8rem; }
+.avatar-stage[data-live='true'] .avatar-text { font-size: clamp(1rem, 1.5cqw, 1.2rem); line-height: 1.4; }
+.avatar-stage[data-live='true'] .avatar-progress { margin: 0.5rem 0 0.7rem; }
+.avatar-stage[data-live='true'] .avatar-button { min-height: 2.4rem; padding-block: 0.35rem; }
+
+/* while walking there are no words: only the two buttons, on the side the person is not using */
+.avatar-stage[data-live='true'] .avatar-panel[data-quiet='true'] { border-color: transparent; background: none; }
+.avatar-panel[data-quiet='true'] :is(.avatar-lines, .avatar-progress) { visibility: hidden; }
+.avatar-stage[data-live='true'] .avatar-panel[data-side='right'] { left: auto; right: max(1.5rem, 5cqw); }
+.avatar-panel[data-side='right'] .avatar-controls { justify-content: flex-end; }
+
+/* narrow stage: the person stands above, the words sit on a card below */
+@container (max-width: 760px) {
+  .avatar-stage[data-live='true'] .avatar-panel[data-side] { left: 1rem; right: 1rem; bottom: 1rem; width: auto; }
+  .avatar-live :is(video, canvas) { height: 84%; }
+  .avatar-figure { left: 50%; bottom: 27%; max-height: 62%; }
+  .avatar-panel {
+    left: 1rem; right: 1rem; top: auto; bottom: 1rem; width: auto; transform: none; z-index: 2;
+    padding: 1rem 1.1rem 1.1rem; border-radius: 18px; border: 1px solid var(--stage-line); background: hsl(var(--stage) / 0.94);
+  }
+  .avatar-lines { min-height: 7.6rem; align-items: flex-start; }
+  .avatar-label { margin-bottom: 0.35rem; font-size: 0.85rem; }
+  .avatar-text { font-size: 1.12rem; line-height: 1.38; }
+  .avatar-progress { margin: 0.7rem 0 0.8rem; }
+  .avatar-button { padding-inline: 0.95rem; font-size: 0.85rem; }
+}

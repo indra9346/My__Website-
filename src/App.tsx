@@ -1,5 +1,5 @@
 
-import React from "react";
+import { Suspense, lazy } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -15,8 +15,15 @@ import AdminPromotions from "./pages/AdminPromotions";
 import AdminClientAccess from "./pages/AdminClientAccess";
 import AdminLayout from "./components/AdminLayout";
 import CustomCursor from "./components/CustomCursor";
+import AdminVisibility from "./pages/AdminVisibility";
+import AdminThemes from "./pages/AdminThemes";
+import AdminAvatar from "./pages/AdminAvatar";
+import AdminAiContent from "./pages/AdminAiContent";
+import { SiteSettingsProvider } from "./context/SiteSettingsContext";
 import { AIContextProvider } from "./context/AIContext";
 import AIModeLayer from "./components/ai/AIModeLayer";
+
+const AIContent = lazy(() => import("./pages/AIContent"));
 
 const queryClient = new QueryClient();
 
@@ -29,6 +36,7 @@ const AppContent = () => {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Index />} />
+          <Route path="/ai-content" element={<Suspense fallback={null}><AIContent /></Suspense>} />
           <Route path="/auth" element={<Auth />} />
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<Admin />} />
@@ -36,6 +44,10 @@ const AppContent = () => {
             <Route path="promotions" element={<AdminPromotions />} />
             <Route path="kbk-ownership" element={<AdminClientAccess />} />
             <Route path="client-access" element={<AdminClientAccess />} />
+            <Route path="visibility" element={<AdminVisibility />} />
+            <Route path="themes" element={<AdminThemes />} />
+            <Route path="avatar" element={<AdminAvatar />} />
+            <Route path="ai-content" element={<AdminAiContent />} />
             <Route path="settings" element={<AdminSettings />} />
           </Route>
           <Route path="*" element={<NotFound />} />
@@ -52,7 +64,9 @@ const App = () => {
   return (
     <QueryClientProvider client={queryClient}>
       <AIContextProvider>
-        <AppContent />
+        <SiteSettingsProvider>
+          <AppContent />
+        </SiteSettingsProvider>
       </AIContextProvider>
     </QueryClientProvider>
   );

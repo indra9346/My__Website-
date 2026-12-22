@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { Pencil, Trash2, Plus, Loader2 } from 'lucide-react';
+import { Clapperboard, Pencil, Trash2, Plus, Loader2 } from 'lucide-react';
 import {
   COMPANIES,
   COMPANY_CATEGORY,
@@ -24,6 +24,8 @@ import {
   titleKey,
 } from '@/lib/projects';
 import ProjectGroupMark from '@/components/projects/ProjectGroupMark';
+import ProjectAdsSheet from '@/components/admin/site/ProjectAdsSheet';
+import { ADS_QUERY_KEY, fetchAds } from '@/lib/projectAds';
 import '@/styles/home.css';
 
 type ProjectForm = {
@@ -150,6 +152,10 @@ const AdminProjects = () => {
     queryKey: PROJECTS_QUERY_KEY,
     queryFn: fetchProjects,
   });
+
+  const { data: ads = [] } = useQuery({ queryKey: ADS_QUERY_KEY, queryFn: fetchAds, retry: 1 });
+  const [adsProject, setAdsProject] = useState<Project | null>(null);
+  const adsOf = (id: string) => ads.filter(ad => ad.project_id === id);
 
   const nextOrder = Math.max(0, ...(projects || []).map(p => p.Display_Order ?? 0)) + 1;
   const nextFavoriteOrder = Math.max(0, ...(projects || []).filter(p => p.is_favorite).map(p => p.favorite_order ?? 0)) + 1;
@@ -282,6 +288,9 @@ const AdminProjects = () => {
                 <TableCell className="whitespace-nowrap"><StatusBadge status={project.status} /></TableCell>
                 <TableCell>{project.Display_Order ?? '-'}</TableCell>
                 <TableCell className="text-right space-x-2 whitespace-nowrap">
+                  <Button variant="outline" size="sm" onClick={() => setAdsProject(project)} aria-label={`AI ads for ${project.title || 'project'}`}>
+                    <Clapperboard className="w-4 h-4 mr-1.5" /> AI ads{adsOf(project.id).length > 0 ? ` (${adsOf(project.id).length})` : ''}
+                  </Button>
                   <Button variant="outline" size="sm" onClick={() => openEdit(project)} aria-label={`Edit ${project.title || 'project'}`}>
                     <Pencil className="w-4 h-4" />
                   </Button>
@@ -334,6 +343,8 @@ const AdminProjects = () => {
           </div>
         ))
       )}
+
+      <ProjectAdsSheet project={adsProject} ads={adsProject ? adsOf(adsProject.id) : []} onClose={() => setAdsProject(null)} />
 
       <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
         <SheetContent className="w-full sm:max-w-md overflow-y-auto">

@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Home, User, Briefcase, Zap, Mail, FileText, Download, ChevronRight, X } from 'lucide-react';
+import { Home, User, Briefcase, Zap, Mail, FileText, Download, ChevronRight, X, Clapperboard } from 'lucide-react';
 
 const sectionIcons: Record<string, ReactNode> = {
   home: <Home size={20} />,
@@ -27,6 +28,7 @@ type MobileNavOverlayProps = {
   activeSection: string;
   navItems: NavItem[];
   socialLinks: SocialLink[];
+  showAiContent: boolean;
   onClose: () => void;
   onSectionSelect: (sectionId: string) => void;
 };
@@ -36,6 +38,7 @@ const MobileNavOverlay = ({
   activeSection,
   navItems,
   socialLinks,
+  showAiContent,
   onClose,
   onSectionSelect,
 }: MobileNavOverlayProps) => {
@@ -123,6 +126,16 @@ const MobileNavOverlay = ({
                 );
               })}
             </div>
+
+            {showAiContent && (
+              <Link to="/ai-content" onClick={onClose} className="nav-mobile-link mt-2">
+                <span className="flex items-center gap-3">
+                  <span className="nav-mobile-icon"><Clapperboard size={20} /></span>
+                  <span>AI Content</span>
+                </span>
+                <ChevronRight size={16} className="text-muted-foreground/40" />
+              </Link>
+            )}
 
             {/* Resume CTAs */}
             <motion.div

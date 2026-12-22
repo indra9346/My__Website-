@@ -1,6 +1,8 @@
 
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Poppins:ital,wght@0,600;0,700;0,800;1,800&display=swap');
 
+@import './styles/themes.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -80,13 +82,13 @@
   }
   
   .neon-border {
-    @apply border border-neon-cyan shadow-[0_0_5px_#03e9f4];
+    @apply border border-neon-cyan shadow-[0_0_5px_rgb(var(--neon-cyan))];
   }
   
   .btn-neon {
     @apply px-6 py-2 font-mono relative overflow-hidden transition-all duration-500
       text-neon-cyan border border-neon-cyan rounded-md
-      hover:bg-neon-cyan hover:text-black hover:shadow-[0_0_10px_#03e9f4];
+      hover:bg-neon-cyan hover:text-black hover:shadow-[0_0_10px_rgb(var(--neon-cyan))];
   }
   
   .section-title {
@@ -242,7 +244,7 @@
 
 /* Skill bar glow */
 .skill-bar-glow {
-  box-shadow: 0 0 8px rgba(3, 233, 244, 0.4);
+  box-shadow: 0 0 8px rgb(var(--neon-cyan) / 0.4);
 }
 
 /* Tool card rotating border */
@@ -255,7 +257,7 @@
   position: absolute;
   inset: -1px;
   border-radius: 9999px;
-  background: conic-gradient(from 0deg, transparent, #03e9f4, transparent);
+  background: conic-gradient(from 0deg, transparent, rgb(var(--neon-cyan)), transparent);
   opacity: 0;
   transition: opacity 0.3s;
   z-index: -1;

@@ -72,7 +72,7 @@ const SkillsSection = () => {
               key={category}
               className={`px-4 py-2 rounded-full transition-all duration-300 ${
                 activeCategory === category
-                  ? 'bg-neon-cyan text-black shadow-[0_0_15px_rgba(3,233,244,0.3)]'
+                  ? 'bg-neon-cyan text-black shadow-[0_0_15px_rgb(var(--neon-cyan)/0.3)]'
                   : 'bg-transparent border border-gray-700 text-gray-300 hover:border-neon-cyan hover:text-neon-cyan'
               }`}
               onClick={() => setActiveCategory(category)}
@@ -96,7 +96,7 @@ const SkillsSection = () => {
               initial={{ opacity: 0, y: 30 }}
               animate={isInView ? { opacity: 1, y: 0 } : {}}
               transition={{ duration: 0.5, delay: index * 0.08 }}
-              className="glass p-6 rounded-lg hover:shadow-[0_0_20px_rgba(3,233,244,0.1)] hover:-translate-y-1 transition-all duration-300"
+              className="glass p-6 rounded-lg hover:shadow-[0_0_20px_rgb(var(--neon-cyan)/0.1)] hover:-translate-y-1 transition-all duration-300"
             >
               <div className="flex justify-between items-center mb-2">
                 <h3 className="text-lg font-medium">{skill.name}</h3>
@@ -107,7 +107,7 @@ const SkillsSection = () => {
               <div className="w-full h-2 bg-gray-800 rounded-full overflow-hidden">
                 <motion.div
                   className="h-full rounded-full skill-bar-glow"
-                  style={{ background: 'linear-gradient(90deg, hsl(var(--primary)), #03e9f4)' }}
+                  style={{ background: 'linear-gradient(90deg, hsl(var(--primary)), rgb(var(--neon-cyan)))' }}
                   initial={{ width: 0 }}
                   animate={isInView ? { width: `${skill.level}%` } : { width: 0 }}
                   transition={{ duration: 1.2, delay: 0.3 + index * 0.08, ease: 'easeOut' }}
@@ -129,7 +129,7 @@ const SkillsSection = () => {
             {['Next.js', 'Figma', 'VS Code', 'GitHub', 'Hibernate', 'Firebase', 'Supabase'].map((tool, i) => (
               <motion.div
                 key={tool}
-                className="glass px-6 py-3 rounded-full border border-gray-800 hover:border-neon-cyan hover:text-neon-cyan hover:shadow-[0_0_15px_rgba(3,233,244,0.2)] transition-all duration-300 cursor-default tool-card"
+                className="glass px-6 py-3 rounded-full border border-gray-800 hover:border-neon-cyan hover:text-neon-cyan hover:shadow-[0_0_15px_rgb(var(--neon-cyan)/0.2)] transition-all duration-300 cursor-default tool-card"
                 initial={{ opacity: 0, scale: 0.8 }}
                 animate={isInView ? { opacity: 1, scale: 1 } : {}}
                 transition={{ delay: 0.6 + i * 0.08, duration: 0.4 }}
