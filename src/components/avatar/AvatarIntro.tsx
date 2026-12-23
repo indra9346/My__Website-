@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { SkipForward, Volume2, VolumeX } from 'lucide-react';
-import { activeParts } from '@/lib/siteSettings';
+import { BUZZER_IMAGE, PRESS_ID, activeParts, filmOf, isSpoken } from '@/lib/siteSettings';
 import type { AvatarOptions, ScriptPart } from '@/lib/siteSettings';
 import { hasSpeech, readingMs, speak } from '@/lib/avatarVoice';
 import LiveClip from './LiveClip';
+import SmokeBurst from './SmokeBurst';
+import type { Spot } from './SmokeBurst';
+import type { BuzzerPressed } from '../background/BuzzerMark';
 import { clipFor, goneAt, startOf } from './builtInClips';
 import type { StageBox } from './builtInClips';
 import '@/styles/avatar.css';
@@ -19,6 +23,10 @@ type Props = {
   opening?: boolean;
   /** False holds the start back while the clips already load. */
   mayStart?: boolean;
+  /** On the site the smoke covers the whole window; in the admin preview it stays in its box. */
+  wholePage?: boolean;
+  /** The page may start to form now, while the person is still dissolving. */
+  onReveal?: () => void;
   onFinish?: () => void;
 };
 
@@ -27,7 +35,42 @@ const sentencesOf = (text: string) => text.trim().match(/[^.!?]+[.!?]+|\S[^.!?]*
 // Browsers allow sound only after the visitor has clicked or tapped somewhere.
 const mayPlaySound = () => navigator.userActivation?.hasBeenActive ?? false;
 
-const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, onFinish }: Props) => {
+/** Speaks one part: your recording, else the voice of the device, else only its reading time. */
+const say = (part: ScriptPart, sound: boolean, voice: AvatarOptions['voice'], next: () => void): (() => void) => {
+  const line = part.text.trim();
+  const readOnly = () => {
+    const timer = window.setTimeout(next, readingMs(line));
+    return () => window.clearTimeout(timer);
+  };
+  if (!sound) return readOnly();
+
+  const sayWithBrowser = () => (line && hasSpeech() ? speak(line, voice, next) : readOnly());
+  if (!part.audioUrl) return sayWithBrowser();
+
+  let stopFallback: (() => void) | null = null;
+  let stopped = false;
+  const audio = new Audio(part.audioUrl);
+  audio.volume = voice.volume;
+  const failed = () => {
+    if (!stopped && !stopFallback) stopFallback = sayWithBrowser();
+  };
+  audio.onended = next;
+  audio.onerror = failed;
+  audio.play().catch(failed);
+  return () => {
+    stopped = true;
+    audio.onended = null;
+    audio.onerror = null;
+    audio.pause();
+    stopFallback?.();
+  };
+};
+
+/** Seconds between the press and the first wisp of the person dissolving. */
+const HOLD = 0.45;
+const SMOKE = 'smoke';
+
+const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, wholePage = false, onReveal, onFinish }: Props) => {
   const reducedMotion = useReducedMotion();
   const stageRef = useRef<HTMLDivElement>(null);
   // Which sentence of a long clip is being said right now.
@@ -45,28 +88,70 @@ const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, o
   const parts = useMemo(() => activeParts(options), [options]);
   const look = options.looks.find((item) => item.id === options.activeLookId) ?? options.looks[0];
   const part = parts[Math.min(index, parts.length - 1)];
-  const clipOf = (item?: ScriptPart) => (item?.videoUrl && !brokenClips.includes(clipFor(item.videoUrl, box)) ? clipFor(item.videoUrl, box) : '');
+  const clipOf = (item?: ScriptPart) => {
+    const film = item ? filmOf(item, options) : '';
+    return film && !brokenClips.includes(clipFor(film, box)) ? clipFor(film, box) : '';
+  };
   // In a clip the person walks in and out by themselves, so the stage does not move them.
   const clip = clipOf(part);
+
+  // The ending: the press, the smoke, the person dissolving and the page forming behind.
+  const { ending } = options;
+  const bursts = ending.kind === 'buzzer' && !reducedMotion && (ending.smoke || ending.water);
+  const [ended, setEnded] = useState<'no' | 'going' | 'open'>('no');
+  const [dissolve, setDissolve] = useState(0);
+  const [burst, setBurst] = useState<Spot | null>(null);
+  const buzzer = useRef<HTMLImageElement>(null);
+  const timers = useRef<number[]>([]);
+  const revealRef = useRef(onReveal);
+  revealRef.current = onReveal;
+  // The clip that has just ended fades over the next one, so no change of clip can be seen.
+  const [fading, setFading] = useState(-1);
 
   const finishRef = useRef(onFinish);
   finishRef.current = onFinish;
   const close = useCallback(() => {
+    timers.current.forEach((timer) => window.clearTimeout(timer));
+    timers.current = [];
     setPhase((current) => {
       if (current !== 'idle') window.setTimeout(() => finishRef.current?.(), 0);
       return 'idle';
     });
   }, []);
+  const vanish = useCallback((pressed: boolean) => {
+    if (timers.current.length) return;
+    const later = (seconds: number, job: () => void) => timers.current.push(window.setTimeout(job, seconds * 1000));
+    setEnded('going');
+    const button = buzzer.current?.getBoundingClientRect();
+    if (pressed && button?.width) {
+      const x = button.left + button.width / 2;
+      const y = button.top + button.height / 2;
+      const corner = wholePage ? null : stageRef.current?.getBoundingClientRect();
+      if (bursts) setBurst({ x: x - (corner?.left ?? 0), y: y - (corner?.top ?? 0) });
+      if (wholePage) window.dispatchEvent(new CustomEvent<BuzzerPressed>('buzzer-pressed', { detail: { x, y, size: button.width, delay: ending.pageDelay } }));
+    }
+    later(HOLD, () => setDissolve(ending.dissolveSeconds));
+    later(ending.pageDelay, () => {
+      setEnded('open');
+      revealRef.current?.();
+    });
+    later(Math.max(HOLD + ending.dissolveSeconds, ending.pageDelay + 1.3) + 0.15, close);
+  }, [close, ending, wholePage, bursts]);
+  useEffect(() => () => timers.current.forEach((timer) => window.clearTimeout(timer)), []);
   const leave = useCallback(() => setPhase((current) => (current === 'idle' ? current : 'exit')), []);
   const waitRef = useRef<() => void>();
   const next = useCallback(() => {
     waitRef.current?.();
     if (index + 1 >= parts.length) {
-      leave();
+      // The film of the press may stop on its last picture while the person dissolves.
+      if (timers.current.length) return;
+      if (ending.kind === 'fade' && clip) vanish(false);
+      else leave();
       return;
     }
     const go = () => {
       waitRef.current?.();
+      setFading(index);
       setIndex(index + 1);
     };
     // On a slow line the person stands still for a moment; the stage never goes empty.
@@ -83,13 +168,24 @@ const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, o
       kinds.forEach((kind) => coming.removeEventListener(kind, go));
       waitRef.current = undefined;
     };
-  }, [index, parts, leave]);
+  }, [index, parts, leave, vanish, ending.kind, clip]);
   useEffect(() => () => waitRef.current?.(), []);
+  useEffect(() => {
+    if (fading < 0) return undefined;
+    const timer = window.setTimeout(() => setFading(-1), 420);
+    return () => window.clearTimeout(timer);
+  }, [fading]);
 
   // Start only when the picture is ready, so nobody sees an empty stage.
   useEffect(() => {
     if (!playRequest || !parts.length || !look) return undefined;
     let cancelled = false;
+    timers.current.forEach((timer) => window.clearTimeout(timer));
+    timers.current = [];
+    setEnded('no');
+    setDissolve(0);
+    setBurst(null);
+    setFading(-1);
     const begin = () => {
       if (cancelled) return;
       setIndex(0);
@@ -98,7 +194,7 @@ const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, o
       setSound(mayPlaySound());
       setPhase('enter');
     };
-    if (parts[0].videoUrl) {
+    if (filmOf(parts[0], options)) {
       // The clips load on an invisible stage first; see the 'load' effect below.
       setIndex(0);
       setBrokenClips([]);
@@ -133,7 +229,7 @@ const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, o
     const videos = parts.slice(0, 1).map((item) => clipRefs.current[item.id]).filter((video): video is HTMLVideoElement => !!video);
     const since = Date.now();
     const cue = () => videos.forEach((video) => {
-      const at = startOf(parts[0].videoUrl, box);
+      const at = startOf(filmOf(parts[0], options), box);
       if (video.readyState >= 1 && Math.abs(video.currentTime - at) > 0.02) video.currentTime = at;
     });
     const check = () => {
@@ -181,6 +277,8 @@ const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, o
         kinds.forEach((kind) => video.removeEventListener(kind, check));
       });
     };
+    // Editing options in the admin must not start the loading again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, parts, close, box, mayStart, openingPlay]);
 
   // Movement phases. Timers, not animation callbacks, so a background tab cannot leave it stuck.
@@ -207,10 +305,10 @@ const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, o
       return undefined;
     }
 
-    if (clip) {
+    if (clip && !isSpoken(part)) {
       const video = clipRefs.current[part.id];
       if (!video) return undefined;
-      video.muted = !sound;
+      video.muted = !sound || (part.id === PRESS_ID && !ending.sound);
       video.volume = options.voice.volume;
       const failed = () => setBrokenClips((list) => [...list, clip]);
       // Only a clip that stands still for a long time is given up; a short wait is just a slow line.
@@ -233,6 +331,8 @@ const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, o
       // The walk out is over the moment the person has left the screen.
       const gone = goneAt(part.videoUrl, box);
       const watchExit = gone ? window.setInterval(() => video.currentTime >= gone && next(), 40) : 0;
+      // The film shows the hand reaching the button at one exact moment: everything starts there.
+      const watchPress = part.id === PRESS_ID ? window.setInterval(() => video.currentTime >= ending.pressAt && vanish(true), 16) : 0;
       video.addEventListener('timeupdate', follow);
       video.addEventListener('ended', next);
       video.addEventListener('error', failed);
@@ -243,6 +343,7 @@ const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, o
       return () => {
         window.clearInterval(watch);
         window.clearInterval(watchExit);
+        window.clearInterval(watchPress);
         video.removeEventListener('timeupdate', follow);
         video.removeEventListener('ended', next);
         video.removeEventListener('error', failed);
@@ -250,34 +351,18 @@ const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, o
       };
     }
 
-    const line = part.text.trim();
-    const readOnly = () => {
-      const timer = window.setTimeout(next, readingMs(line));
-      return () => window.clearTimeout(timer);
-    };
-    if (!sound) return readOnly();
-
-    const sayWithBrowser = () => (line && hasSpeech() ? speak(line, options.voice, next) : readOnly());
-    if (!part.audioUrl) return sayWithBrowser();
-
-    let stopFallback: (() => void) | null = null;
-    let stopped = false;
-    const audio = new Audio(part.audioUrl);
-    audio.volume = options.voice.volume;
-    const failed = () => {
-      if (!stopped && !stopFallback) stopFallback = sayWithBrowser();
-    };
-    audio.onended = next;
-    audio.onerror = failed;
-    audio.play().catch(failed);
+    // Your own words: the person moves as when talking, and a recording or a voice speaks them.
+    const body = clip ? clipRefs.current[part.id] : null;
+    if (body) {
+      body.muted = true;
+      body.play().catch(() => undefined);
+    }
+    const stopSpeaking = say(part, sound, options.voice, next);
     return () => {
-      stopped = true;
-      audio.onended = null;
-      audio.onerror = null;
-      audio.pause();
-      stopFallback?.();
+      stopSpeaking();
+      body?.pause();
     };
-  }, [phase, part, clip, sound, next, options.voice, options.allowPicture, box]);
+  }, [phase, part, clip, sound, next, vanish, options.voice, options.allowPicture, ending.pressAt, ending.sound, box]);
 
   // The browser refused sound: the first click, tap or key anywhere turns the voice on, and a talk
   // that has already begun starts again, so the visitor hears all of it.
@@ -293,16 +378,20 @@ const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, o
         // Phones unlock the sound of each clip only inside the tap itself.
         video.muted = false;
         const now = id === part?.id;
+        const spoken = parts.some((item) => item.id === id && isSpoken(item));
+        if (spoken) video.muted = true;
         if (now && part.text.trim()) video.currentTime = 0;
         video.play().catch(() => undefined);
-        if (!now) video.pause();
+        if (now) return;
+        video.pause();
+        if (id === SMOKE) video.currentTime = 0;
       });
       setSound(true);
     };
-    const kinds = ['click', 'touchend', 'keydown'];
+    const kinds = ['mousedown', 'click', 'touchend', 'keydown'];
     kinds.forEach((kind) => document.addEventListener(kind, wake, true));
     return () => kinds.forEach((kind) => document.removeEventListener(kind, wake, true));
-  }, [phase, sound, part]);
+  }, [phase, sound, part, parts]);
 
   const hideResume = phase !== 'idle' && phase !== 'load' && !options.showResume;
   useEffect(() => {
@@ -314,7 +403,7 @@ const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, o
   }, [hideResume]);
 
   // The moving background rests while the intro plays, so the clip gets the graphics card to itself.
-  const playing = phase !== 'idle' && phase !== 'load';
+  const playing = (phase !== 'idle' && phase !== 'load') || !!burst;
   useEffect(() => {
     if (!playing) return undefined;
     window.dispatchEvent(new CustomEvent('avatar-intro', { detail: true }));
@@ -322,6 +411,20 @@ const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, o
       window.dispatchEvent(new CustomEvent('avatar-intro', { detail: false }));
     };
   }, [playing]);
+
+  // Everything below the first screen rests as well, until the smoke has cleared or the visitor scrolls.
+  useEffect(() => {
+    if (!playing || !wholePage) return undefined;
+    const root = document.documentElement;
+    const kinds = ['scroll', 'wheel', 'touchmove', 'keydown'] as const;
+    const wakeUp = () => {
+      delete root.dataset.introRest;
+      kinds.forEach((kind) => window.removeEventListener(kind, wakeUp));
+    };
+    root.dataset.introRest = '';
+    kinds.forEach((kind) => window.addEventListener(kind, wakeUp, { passive: true }));
+    return wakeUp;
+  }, [playing, wholePage]);
 
   // Leaving the hero or the tab ends the intro: no voice from something out of sight.
   useEffect(() => {
@@ -352,7 +455,23 @@ const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, o
   const wordsAhead = parts.slice(index).some((item) => item.text.trim() || item.audioUrl) || !parts.some((item) => item.text.trim());
   const hasButtons = options.showMute || options.showSkip;
 
+  const phone = box.width <= box.height;
+  // The smoke loads while the person talks, and outlives the stage until it has cleared.
+  const smokeWanted = bursts && ((index > 0 && phase !== 'idle') || !!burst);
+  const smoke = smokeWanted && (
+    <SmokeBurst
+      ref={(element) => { clipRefs.current[SMOKE] = element; }}
+      options={ending}
+      from={burst}
+      muted={!sound || !ending.sound}
+      phone={phone}
+      onOver={() => setBurst(null)}
+    />
+  );
+
   return (
+    <>
+    {smoke && (wholePage ? createPortal(smoke, document.body) : smoke)}
     <AnimatePresence>
       {phase !== 'idle' && (
         <motion.div
@@ -367,13 +486,21 @@ const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, o
           transition={{ duration: 0.35, ease: 'easeOut' }}
           data-hint={options.showSoundHint && !options.showMute}
           data-loading={phase === 'load'}
+          data-ending={ended}
+          data-buzzer={ending.kind === 'buzzer'}
           aria-hidden={phase === 'load'}
         >
+          <span className="avatar-ground" aria-hidden="true" />
+          {ending.kind === 'buzzer' && (
+            <div className="avatar-clip avatar-wall" data-hung={phase !== 'load'} data-pressed={ended !== 'no'} aria-hidden="true">
+              <img ref={buzzer} src={ending.buzzerImage || BUZZER_IMAGE} alt="" style={ending.clipUrl ? { left: `${ending.buzzerX}%`, top: `${ending.buzzerY}%` } : undefined} />
+            </div>
+          )}
           {phase === 'load' && openingPlay && <span className="avatar-wait" aria-hidden="true" />}
           {parts.map((item, position) => {
             // This clip and the next one are kept ready, so one runs straight into the other.
             const source = clipOf(item);
-            if (!source || position < index || position > index + 1) return null;
+            if (!source || (position < index && position !== fading) || position > index + 1) return null;
             return (
               <LiveClip
                 key={item.id}
@@ -381,11 +508,14 @@ const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, o
                 src={source}
                 background={options.clipBackground}
                 visible={position === index}
-                muted={!sound}
+                fading={position === fading}
+                muted={!sound || isSpoken(item) || (item.id === PRESS_ID && !ending.sound)}
+                loop={isSpoken(item)}
+                dissolve={position === index ? dissolve : 0}
               />
             );
           })}
-          {!clip && phase !== 'load' && (options.allowPicture || !part?.videoUrl) && (
+          {!clip && phase !== 'load' && options.allowPicture && (
             <motion.div className="avatar-figure" style={{ height: `${options.heightPercent}%` }} variants={figure} initial="start" animate={phase === 'exit' ? 'gone' : 'stay'}>
               <img src={look.image} alt={look.name} draggable={false} />
               <span className="avatar-shadow" aria-hidden="true" />
@@ -400,7 +530,7 @@ const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, o
           )}
 
           {phase !== 'load' && (options.showCaptions || hasButtons) && (
-          <div className="avatar-panel" data-plain={!options.showCaptions} data-quiet={!!clip && !part?.text.trim()} data-side={index > 0 && !part?.text.trim() ? 'right' : 'left'}>
+          <div className="avatar-panel" data-over={ended !== 'no'} data-plain={!options.showCaptions} data-quiet={!!clip && !part?.text.trim()} data-side={index > 0 && !part?.text.trim() ? 'right' : 'left'}>
             {options.showCaptions && (
             <>
             <div className="avatar-lines" aria-live="polite">
@@ -429,7 +559,7 @@ const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, o
               </button>
               )}
               {options.showSkip && (
-              <button type="button" onClick={leave} className="avatar-button">
+              <button type="button" onClick={close} className="avatar-button">
                 <SkipForward size={16} aria-hidden="true" />
                 Skip intro
               </button>
@@ -441,6 +571,7 @@ const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, o
         </motion.div>
       )}
     </AnimatePresence>
+    </>
   );
 };
 

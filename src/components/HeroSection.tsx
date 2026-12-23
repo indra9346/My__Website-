@@ -27,11 +27,16 @@ const CURRENT_ROLES = [
 
 const CORE_STACK = ['React', 'TypeScript', 'Next.js', 'Java', 'PostgreSQL', 'Supabase'];
 
-const rise = {
-  hidden: { opacity: 0, y: 22 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.75, ease: [0.22, 1, 0.36, 1] as const } },
-};
-const stagger = { hidden: {}, visible: { transition: { staggerChildren: 0.08, delayChildren: 0.1 } } };
+// The page forms in four large pieces. Whole transforms, so the graphics card moves them and every
+// phone stays smooth. Not quite 0: the browser then paints the page while the intro still covers it,
+// and nothing has to be painted for the first time in the middle of the reveal.
+const UNSEEN = 0.001;
+const EASE = [0.22, 1, 0.36, 1] as const;
+const form = (delay: number, from = 'translateY(26px)') => ({
+  hidden: { opacity: UNSEEN, transform: from },
+  visible: { opacity: 1, transform: 'translate(0px, 0px) scale(1)', transition: { duration: 1.1, delay, ease: EASE } },
+});
+const FORM = { intro: form(0), photo: form(0.15, 'translateX(56px) scale(0.94)'), work: form(0.3), body: form(0.25) };
 
 // The role line types itself. Kept in its own component so only this text is
 // redrawn on every keystroke, not the whole hero.
@@ -96,7 +101,7 @@ const HeroPhoto = ({ shown }: { shown: boolean }) => {
       className="hero-photo"
       initial="hidden"
       animate={shown ? 'visible' : 'hidden'}
-      variants={{ hidden: { opacity: 0, x: 56, scale: 0.94 }, visible: { opacity: 1, x: 0, scale: 1, transition: { duration: 0.95, delay: 0.25, ease: [0.22, 1, 0.36, 1] } } }}
+      variants={FORM.photo}
     >
       <div className="hero-photo-float">
         <span className="hero-photo-glow" aria-hidden="true" />
@@ -134,8 +139,8 @@ const WorkCards = ({ shown }: { shown: boolean }) => {
   };
 
   return (
-    <motion.nav className="hero-work" aria-label="Project groups" variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.09, delayChildren: 0.45 } } }} initial="hidden" animate={shown ? 'visible' : 'hidden'}>
-      <motion.div className="hero-work-head" variants={rise}>
+    <motion.nav className="hero-work" aria-label="Project groups" variants={FORM.work} initial="hidden" animate={shown ? 'visible' : 'hidden'}>
+      <div className="hero-work-head">
         <h2 className="hero-work-title">Explore my work</h2>
         <span className="hero-work-rule" aria-hidden="true" />
         {total !== undefined && (
@@ -143,12 +148,12 @@ const WorkCards = ({ shown }: { shown: boolean }) => {
             {total} projects in {cards.length} groups
           </span>
         )}
-      </motion.div>
+      </div>
       <div className="work-grid">
         {cards.map((card, index) => {
           const group = groups?.find((item) => item.id === card.id);
           return (
-            <motion.a key={card.id} href={`#${card.anchor}`} className="work-card foil-frame" variants={rise} onClick={(event) => open(event, card.anchor)}>
+            <a key={card.id} href={`#${card.anchor}`} className="work-card foil-frame" onClick={(event) => open(event, card.anchor)}>
               <span className="work-card-top">
                 <ProjectGroupMark id={card.id} />
                 <ArrowDownRight className="work-card-arrow" size={18} aria-hidden="true" />
@@ -160,7 +165,7 @@ const WorkCards = ({ shown }: { shown: boolean }) => {
               <span className="work-card-meta">
                 {group ? projectGroupMeta(group) : isError ? 'Open this group' : <span className="work-card-meta-wait" aria-label="Loading" />}
               </span>
-            </motion.a>
+            </a>
           );
         })}
       </div>
@@ -172,25 +177,25 @@ const HeroSection = () => {
   const { enterAIMode } = useAI();
   const { visibility, theme } = useSiteSettings();
   const intro = useHeroIntro();
-  // The page comes in piece by piece, once the person has walked off.
+  // The page comes in piece by piece, as the smoke of the buzzer clears (or once the person has left).
   const shown = !intro.holding;
 
   return (
     <section id="home" className="hero">
       <HeroBackdrop />
-      {intro.available && <AvatarIntro options={intro.avatar} playRequest={intro.playRequest} opening={intro.opening} mayStart={intro.mayStart} onFinish={intro.finish} />}
+      {intro.available && <AvatarIntro options={intro.avatar} playRequest={intro.playRequest} opening={intro.opening} mayStart={intro.mayStart} wholePage onReveal={intro.reveal} onFinish={intro.finish} />}
 
       <div className="hero-inner container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="hero-grid">
-          <motion.header className="hero-intro" variants={stagger} initial="hidden" animate={shown ? 'visible' : 'hidden'}>
-            <motion.p className="hero-eyebrow" variants={rise}>
+          <motion.header className="hero-intro" variants={FORM.intro} initial="hidden" animate={shown ? 'visible' : 'hidden'}>
+            <p className="hero-eyebrow">
               <MapPin size={13} aria-hidden="true" />
               Bengaluru, India
-            </motion.p>
-            <motion.p className="hero-hello" variants={rise}>
+            </p>
+            <p className="hero-hello">
               Hi, I'm
-            </motion.p>
-            <motion.h1 className="hero-name" variants={rise}>
+            </p>
+            <h1 className="hero-name">
               K S Indra{' '}
               <span className="hero-name-accent">
                 Kumar
@@ -208,26 +213,26 @@ const HeroSection = () => {
                   <path d="M3 10 C 48 2, 122 2, 197 8" fill="none" stroke="url(#hero-foil-line)" strokeWidth="4" strokeLinecap="round" />
                 </svg>
               </span>
-            </motion.h1>
-            <motion.p className="hero-role" variants={rise} aria-label={ROLES[0]}>
+            </h1>
+            <p className="hero-role" aria-label={ROLES[0]}>
               <span aria-hidden="true">
                 <span className="hero-role-prompt">&gt;</span>
                 <TypedRole />
               </span>
-            </motion.p>
+            </p>
           </motion.header>
 
           <HeroPhoto shown={shown} />
 
           <WorkCards shown={shown} />
 
-          <motion.div className="hero-body" variants={stagger} initial="hidden" animate={shown ? 'visible' : 'hidden'}>
-            <motion.p className="hero-summary" variants={rise}>
+          <motion.div className="hero-body" variants={FORM.body} initial="hidden" animate={shown ? 'visible' : 'hidden'}>
+            <p className="hero-summary">
               I design, build and ship complete web products: marketplaces, job portals, ERPs and AI-assisted tools, from the database to the
               deployed interface.
-            </motion.p>
+            </p>
 
-            <motion.div variants={rise}>
+            <div>
               <p className="hero-label">
                 <span className="hero-live-dot" aria-hidden="true" />
                 Currently working as
@@ -249,15 +254,15 @@ const HeroSection = () => {
                 <GraduationCap size={17} aria-hidden="true" />
                 <span>B.E. in Artificial Intelligence &amp; Machine Learning, SJC Institute of Technology (2026)</span>
               </p>
-            </motion.div>
+            </div>
 
-            <motion.ul className="hero-stack" variants={rise} aria-label="Core stack">
+            <ul className="hero-stack" aria-label="Core stack">
               {CORE_STACK.map((item) => (
                 <li key={item}>{item}</li>
               ))}
-            </motion.ul>
+            </ul>
 
-            <motion.div className="hero-actions" variants={rise}>
+            <div className="hero-actions">
               <a href="#projects" className="hero-cta hero-cta-primary">
                 View my work
                 <ArrowDown size={17} aria-hidden="true" />
@@ -276,22 +281,22 @@ const HeroSection = () => {
                   Play my intro
                 </button>
               )}
-            </motion.div>
+            </div>
 
             {visibility.aiContent && (
-              <motion.div className="hero-ai hero-content" variants={rise}>
+              <div className="hero-ai hero-content">
                 <Link to="/ai-content" className="hero-content-link">
                   <Clapperboard size={19} aria-hidden="true" />
                   {theme.videoPage.button}
                 </Link>
-              </motion.div>
+              </div>
             )}
 
             {/* A small robot lives in this button: it peeks out and beckons visitors in. */}
             {visibility.aiModeButton && (
-              <motion.div className="hero-ai" variants={rise}>
+              <div className="hero-ai">
                 <PeekingRobotButton onClick={enterAIMode} />
-              </motion.div>
+              </div>
             )}
           </motion.div>
         </div>

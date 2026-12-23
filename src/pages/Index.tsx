@@ -7,6 +7,7 @@ import SkillsSection from "../components/SkillsSection";
 import ContactSection from "../components/ContactSection";
 import Footer from "../components/Footer";
 import SiteBackground from "../components/background/SiteBackground";
+import BuzzerMark from "../components/background/BuzzerMark";
 import { smoothScrollToId } from "../lib/smoothScroll";
 import "../styles/home.css";
 
@@ -32,6 +33,7 @@ const Index = () => {
   return (
     <div className="site-page isolate min-h-screen bg-background text-foreground overflow-x-hidden relative">
       <SiteBackground />
+      <BuzzerMark />
       <NavBar />
       <HeroSection />
       <AboutSection />

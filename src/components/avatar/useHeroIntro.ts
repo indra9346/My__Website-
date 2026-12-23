@@ -41,6 +41,8 @@ export const useHeroIntro = () => {
   });
   const [playRequest, setPlayRequest] = useState(opening ? 1 : 0);
   const [over, setOver] = useState(!opening);
+  // The page starts to form while the person is still dissolving.
+  const [forming, setForming] = useState(false);
   const [waited, setWaited] = useState(false);
   const [answered, setAnswered] = useState(false);
 
@@ -68,12 +70,15 @@ export const useHeroIntro = () => {
 
   const play = useCallback(() => {
     markSeen();
+    // On a phone the button stands below the first screen, and the intro plays at the top.
+    window.scrollTo({ top: 0, behavior: 'instant' });
     setPlayRequest((count) => count + 1);
   }, []);
+  const reveal = useCallback(() => setForming(true), []);
   const finish = useCallback(() => {
     markSeen();
     setOver(true);
   }, []);
 
-  return { available: available && !calledOff, avatar, playRequest, play, finish, opening: opening && !over, mayStart: over || (waited && answered), holding: !over && !calledOff };
+  return { available: available && !calledOff, avatar, playRequest, play, reveal, finish, opening: opening && !over, mayStart: over || (waited && answered), holding: !over && !forming && !calledOff };
 };

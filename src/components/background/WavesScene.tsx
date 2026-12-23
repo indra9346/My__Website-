@@ -102,6 +102,8 @@ const WavesScene = ({ light, options, still, paused }: { light: boolean; options
     gl={{ antialias: true, alpha: true, powerPreference: 'low-power' }}
     frameloop={paused ? 'never' : still ? 'demand' : 'always'}
     style={{ pointerEvents: 'none' }}
+    // Drawn once at the start even while paused: the first picture is the slow one.
+    onCreated={({ gl, scene, camera }) => gl.render(scene, camera)}
   >
     <Waves light={light} options={options} still={still} />
   </Canvas>

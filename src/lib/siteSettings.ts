@@ -46,7 +46,35 @@ export type ScriptPart = {
   audioUrl: string;
   /** A finished talking clip of this part. Shown in place of the picture. */
   videoUrl: string;
+  /** Where the voice comes from. 'auto' uses the clip's own voice until the words are changed. */
+  voice: 'auto' | 'clip' | 'spoken';
   enabled: boolean;
+};
+
+/** What happens after the last words. */
+export type EndingOptions = {
+  kind: 'buzzer' | 'walk' | 'fade';
+  /** Empty: the site's own film. `pressAt`, `buzzerX` and `buzzerY` only matter for your own film. */
+  clipUrl: string;
+  pressAt: number;
+  buzzerX: number;
+  buzzerY: number;
+  buzzerImage: string;
+  smoke: boolean;
+  smokeStrength: number;
+  smokeSpeed: number;
+  smokeTone: 'white' | 'gold';
+  water: boolean;
+  waterStrength: number;
+  sound: boolean;
+  /** Seconds the person takes to dissolve, and the wait between the press and the page. */
+  dissolveSeconds: number;
+  pageDelay: number;
+  watermark: boolean;
+  watermarkImage: string;
+  watermarkOpacity: number;
+  watermarkSize: number;
+  watermarkPlace: 'center' | 'left' | 'right';
 };
 
 export type AvatarOptions = {
@@ -57,6 +85,9 @@ export type AvatarOptions = {
   clipBackground: 'none' | 'green' | 'blue';
   /** Let the still picture stand in for parts that have no clip. */
   allowPicture: boolean;
+  /** Words without a clip of their own are spoken by the live person, not by a still picture. */
+  liveBody: boolean;
+  ending: EndingOptions;
   voice: { name: string; rate: number; pitch: number; volume: number };
   start: 'auto' | 'button';
   repeat: 'once' | 'every';
@@ -101,19 +132,43 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     looks: [{ id: 'default', name: 'Indra, red polo', image: '/avatar/indra-default.webp' }],
     activeLookId: 'default',
     script: [
-      { id: 'walk-in', label: 'Walk in from the right', text: '', audioUrl: '', videoUrl: '/avatar/1-walk-in.mp4', enabled: true },
+      { id: 'walk-in', label: 'Walk in from the right', text: '', audioUrl: '', videoUrl: '/avatar/1-walk-in.mp4', voice: 'auto', enabled: true },
       {
         id: 'talk',
         label: 'Who I am and what I do',
         text: "Hi, I'm Indra Kumar, a full stack developer from Bengaluru. I design and build complete web products, from the database to the live website. Right now, I'm building real client projects at Hosting Baba. Have a look at my work.",
         audioUrl: '',
         videoUrl: '/avatar/2-talk.mp4',
+        voice: 'auto',
         enabled: true,
       },
-      { id: 'walk-out', label: 'Walk out to the left', text: '', audioUrl: '', videoUrl: '/avatar/3-walk-out.mp4', enabled: true },
+      { id: 'walk-out', label: 'Walk out to the left', text: '', audioUrl: '', videoUrl: '/avatar/3-walk-out.mp4', voice: 'auto', enabled: true },
     ],
     clipBackground: 'green',
     allowPicture: false,
+    liveBody: true,
+    ending: {
+      kind: 'buzzer',
+      clipUrl: '',
+      pressAt: 2.66,
+      buzzerX: 37.9,
+      buzzerY: 33.4,
+      buzzerImage: '',
+      smoke: true,
+      smokeStrength: 90,
+      smokeSpeed: 1.25,
+      smokeTone: 'white',
+      water: true,
+      waterStrength: 70,
+      sound: false,
+      dissolveSeconds: 1.8,
+      pageDelay: 0.9,
+      watermark: true,
+      watermarkImage: '',
+      watermarkOpacity: 8,
+      watermarkSize: 62,
+      watermarkPlace: 'center',
+    },
     voice: { name: '', rate: 0.96, pitch: 0.95, volume: 1 },
     start: 'auto',
     repeat: 'every',
@@ -123,8 +178,8 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     heightPercent: 78,
     showCaptions: false,
     showMute: false,
-    showSkip: false,
-    showSoundHint: true,
+    showSkip: true,
+    showSoundHint: false,
     showResume: false,
     showOnMobile: true,
   },
@@ -175,6 +230,33 @@ const readTheme = (raw: unknown): ThemeOptions => {
   };
 };
 
+const readEnding = (raw: unknown): EndingOptions => {
+  const source = isObject(raw) ? raw : {};
+  const base = DEFAULT_SETTINGS.avatar.ending;
+  return {
+    kind: oneOf(source.kind, ['buzzer', 'walk', 'fade'] as const, base.kind),
+    clipUrl: safeMedia(source.clipUrl),
+    pressAt: number(source.pressAt, base.pressAt, 0, 30),
+    buzzerX: number(source.buzzerX, base.buzzerX, 0, 100),
+    buzzerY: number(source.buzzerY, base.buzzerY, 0, 100),
+    buzzerImage: safeMedia(source.buzzerImage),
+    smoke: bool(source.smoke, base.smoke),
+    smokeStrength: number(source.smokeStrength, base.smokeStrength, 20, 100),
+    smokeSpeed: number(source.smokeSpeed, base.smokeSpeed, 0.7, 2),
+    smokeTone: oneOf(source.smokeTone, ['white', 'gold'] as const, base.smokeTone),
+    water: bool(source.water, base.water),
+    waterStrength: number(source.waterStrength, base.waterStrength, 10, 100),
+    sound: bool(source.sound, base.sound),
+    dissolveSeconds: number(source.dissolveSeconds, base.dissolveSeconds, 0.6, 4),
+    pageDelay: number(source.pageDelay, base.pageDelay, 0, 3),
+    watermark: bool(source.watermark, base.watermark),
+    watermarkImage: safeMedia(source.watermarkImage),
+    watermarkOpacity: number(source.watermarkOpacity, base.watermarkOpacity, 2, 30),
+    watermarkSize: number(source.watermarkSize, base.watermarkSize, 20, 100),
+    watermarkPlace: oneOf(source.watermarkPlace, ['center', 'left', 'right'] as const, base.watermarkPlace),
+  };
+};
+
 const readAvatar = (raw: unknown): AvatarOptions => {
   const source = isObject(raw) ? raw : {};
   const base = DEFAULT_SETTINGS.avatar;
@@ -191,6 +273,7 @@ const readAvatar = (raw: unknown): AvatarOptions => {
         text: text(part.text),
         audioUrl: safeMedia(part.audioUrl),
         videoUrl: safeMedia(part.videoUrl),
+        voice: oneOf(part.voice, ['auto', 'clip', 'spoken'] as const, 'auto'),
         enabled: bool(part.enabled, true),
       }))
     : base.script;
@@ -201,6 +284,8 @@ const readAvatar = (raw: unknown): AvatarOptions => {
     script,
     clipBackground: oneOf(source.clipBackground, ['none', 'green', 'blue'] as const, base.clipBackground),
     allowPicture: bool(source.allowPicture, base.allowPicture),
+    liveBody: bool(source.liveBody, base.liveBody),
+    ending: readEnding(source.ending),
     voice: {
       name: text(voice.name),
       rate: number(voice.rate, base.voice.rate, 0.6, 1.4),
@@ -228,9 +313,42 @@ export const readSettings = (raw: Partial<Record<SettingsGroup, unknown>>): Site
   avatar: readAvatar(raw.avatar),
 });
 
-/** The parts a visitor gets: live clips, plus picture parts only if the admin allows them. */
-export const activeParts = (avatar: AvatarOptions) =>
-  avatar.script.filter((part) => part.enabled && (part.videoUrl || (avatar.allowPicture && (part.text.trim() || part.audioUrl))));
+/** The live person who speaks words that have no clip of their own. */
+const LIVE_BODY = '/avatar/2-talk.mp4';
+export const PRESS_CLIP = '/avatar/4-press.mp4';
+export const PRESS_ID = 'buzzer-press';
+export const BUZZER_IMAGE = '/avatar/buzzer.webp';
+
+const plain = (words: string) => words.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+/** The site's own talking clip says exactly these words; any other words need a voice of their own. */
+const saidInClip = (part: ScriptPart) => {
+  const own = DEFAULT_SETTINGS.avatar.script.find((item) => item.videoUrl === part.videoUrl);
+  return !own || plain(own.text) === plain(part.text);
+};
+
+/** True when a recording or a voice speaks the words, while the clip only shows the person talking. */
+export const isSpoken = (part: ScriptPart) => {
+  if (!part.text.trim() && !part.audioUrl) return false;
+  if (!part.videoUrl) return true;
+  if (part.voice !== 'auto') return part.voice === 'spoken';
+  return !!part.audioUrl || !saidInClip(part);
+};
+
+/** The film shown during a part, or '' when only the still picture is left. */
+export const filmOf = (part: ScriptPart, avatar: AvatarOptions) =>
+  part.videoUrl || (avatar.liveBody && isSpoken(part) ? LIVE_BODY : '');
+
+const isWalkOut = (part: ScriptPart) => part.id === 'walk-out' || part.videoUrl === '/avatar/3-walk-out.mp4';
+
+/** The parts a visitor gets, with the chosen ending in place of the walk out. */
+export const activeParts = (avatar: AvatarOptions): ScriptPart[] => {
+  const parts = avatar.script.filter(
+    (part) => part.enabled && (filmOf(part, avatar) || (avatar.allowPicture && isSpoken(part))) && (avatar.ending.kind === 'walk' || !isWalkOut(part)),
+  );
+  if (avatar.ending.kind !== 'buzzer' || !parts.length) return parts;
+  return [...parts, { id: PRESS_ID, label: 'Presses the buzzer', text: '', audioUrl: '', videoUrl: avatar.ending.clipUrl || PRESS_CLIP, voice: 'clip', enabled: true }];
+};
 
 // ── Storage ──────────────────────────────────────────────────────────────────
 export const SETTINGS_QUERY_KEY = ['portfolio-settings'];

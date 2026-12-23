@@ -1,7 +1,7 @@
 import walks from '@/lib/avatarWalks.json';
 
 /**
- * What the site knows about its own three clips. Your uploaded clips work without any of this.
+ * What the site knows about its own clips. Your uploaded clips work without any of this.
  * `edges` holds, frame by frame, how far the leading edge (walking in) or the trailing edge (walking
  * out) of the person is from the middle of the clip, measured in clip heights.
  */
@@ -10,7 +10,7 @@ const WALKS: Record<string, Walk> = walks;
 /** Every clip is filmed 16:9 around the middle; the walk-out has extra floor added on its left. */
 const FILM_SHAPE = 16 / 9;
 
-const nameOf = (url: string) => /^\/avatar\/([123]-(?:walk-in|talk|walk-out))\.mp4$/.exec(url)?.[1];
+const nameOf = (url: string) => /^\/avatar\/([1-4]-(?:walk-in|talk|walk-out|press))\.mp4$/.exec(url)?.[1];
 
 /** Width and height of the part of the stage a clip can use, as CSS lays it out. */
 export type StageBox = { width: number; height: number };

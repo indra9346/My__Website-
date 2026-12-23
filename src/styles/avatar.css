@@ -13,8 +13,11 @@
   z-index: 30;
   overflow: hidden;
   container-type: size;
-  background: linear-gradient(180deg, hsl(var(--stage)), hsl(var(--stage)));
 }
+/* the wall behind the person; it thins out when the page starts to form */
+.avatar-ground { position: absolute; inset: 0; background: hsl(var(--stage)); }
+.avatar-stage[data-ending='open'] { pointer-events: none; }
+.avatar-stage[data-ending='open'] .avatar-ground { opacity: 0; transition: opacity 1.3s ease-in-out; }
 .avatar-stage[data-loading='true'] { pointer-events: none; }
 [data-theme='light-gold'] .avatar-stage {
   --stage: 46 62% 94%;
@@ -56,8 +59,10 @@
 /* live clips: the person walks across the whole stage and the words become subtitles */
 .avatar-live { position: absolute; inset: 0; visibility: hidden; }
 .avatar-live[data-visible='true'] { visibility: visible; }
+.avatar-live[data-fading='true'] { visibility: visible; z-index: 1; animation: avatar-away 0.32s ease-in-out forwards; }
+@keyframes avatar-away { to { opacity: 0; } }
 /* the whole clip always fits between the menu and the foot of the stage, so nobody loses their head */
-.avatar-live { --stage-foot: 0rem; }
+:is(.avatar-live, .avatar-wall) { --stage-foot: 0rem; }
 :root[data-intro-resume='hidden'] .nav-resume { visibility: hidden; }
 .avatar-clip {
   --clip-h: calc(100cqh - var(--stage-top) - var(--stage-foot));
@@ -95,11 +100,11 @@
 
 /* upright stage (phones, tablets held upright): the person stands above, the words sit on a card below */
 @container (max-aspect-ratio: 11/10) {
-  .avatar-live { --stage-foot: 13rem; }
-  .avatar-stage:not(:has(.avatar-lines)) .avatar-live { --stage-foot: 4.5rem; }
-  .avatar-stage:not(:has(.avatar-panel)) .avatar-live { --stage-foot: 0.75rem; }
+  :is(.avatar-live, .avatar-wall) { --stage-foot: 13rem; }
+  .avatar-stage:not(:has(.avatar-lines)) :is(.avatar-live, .avatar-wall) { --stage-foot: 4.5rem; }
+  .avatar-stage:not(:has(.avatar-panel)) :is(.avatar-live, .avatar-wall) { --stage-foot: 0.75rem; }
   /* room for the sound label, kept after it goes so the person does not jump */
-  .avatar-stage[data-hint='true']:not(:has(.avatar-panel)) .avatar-live { --stage-foot: 4.9rem; }
+  .avatar-stage[data-hint='true']:not(:has(.avatar-panel)) :is(.avatar-live, .avatar-wall) { --stage-foot: 4.9rem; }
   .avatar-stage[data-live='true'] .avatar-panel[data-side] { left: 1rem; right: 1rem; bottom: 1rem; width: auto; }
   .avatar-figure { left: 50%; bottom: 27%; max-height: 62%; }
   .avatar-panel {
@@ -114,7 +119,15 @@
 }
 
 /* no subtitles: only the buttons that are switched on, without a card around them */
-.avatar-stage[data-live] .avatar-panel.avatar-panel[data-plain='true'] { border-color: transparent; background: none; padding-inline: 0; }
+.avatar-stage[data-live] .avatar-panel.avatar-panel[data-plain='true'] { left: auto; right: max(1rem, 3cqw); top: auto; bottom: max(1rem, env(safe-area-inset-bottom)); width: auto; transform: none; padding: 0; border-color: transparent; background: none; }
+.avatar-panel[data-plain='true'] .avatar-button:not(.avatar-button-main) { background: hsl(var(--stage) / 0.86); box-shadow: 0 10px 24px -14px rgb(40 28 4 / 0.5); }
+.avatar-panel[data-plain='true'] .avatar-button:not(.avatar-button-main):hover { border-color: var(--stage-soft); }
+/* the button has been pressed: nothing left to skip; the place stays kept so the person does not move */
+.avatar-panel[data-over='true'] { opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0.3s; }
+@container (max-aspect-ratio: 11/10) {
+  .avatar-stage[data-live] .avatar-panel.avatar-panel[data-plain='true'] { left: 1rem; right: 1rem; }
+  .avatar-panel[data-plain='true'] .avatar-controls { justify-content: center; }
+}
 
 /* a slow line: a thin moving line under the menu, only after a second of waiting */
 .avatar-wait { position: absolute; top: 50%; left: 50%; width: 9rem; height: 3px; margin-left: -4.5rem; overflow: hidden; border-radius: 9px; background: var(--stage-line); opacity: 0; animation: avatar-show 0.4s 1s forwards; }
@@ -132,3 +145,37 @@
 @keyframes avatar-hint { 50% { scale: 1.05; } }
 @media (prefers-reduced-motion: reduce) { .avatar-hint { animation: none; } }
 @container (max-aspect-ratio: 11/10) { .avatar-hint { right: auto; left: 50%; bottom: 1.4rem; translate: -50% 0; } }
+/* both switched on: the label stands above the button */
+.avatar-stage:has(.avatar-panel) .avatar-hint { bottom: 4.4rem; }
+@container (max-aspect-ratio: 11/10) { .avatar-stage[data-hint='true']:has(.avatar-panel):not(:has(.avatar-lines)) :is(.avatar-live, .avatar-wall) { --stage-foot: 8rem; } }
+
+/* the buzzer on the wall: exactly where the hand lands in the film of the press */
+.avatar-wall { --clip-shape: 1.7778; opacity: 0; transition: opacity 0.6s ease; }
+.avatar-wall[data-hung='true'] { opacity: 1; }
+.avatar-wall img { position: absolute; left: 37.9167%; top: 33.4259%; height: 14.8148%; width: auto; max-width: none; translate: -50% -50%; user-select: none; transition: scale 0.12s ease-out, filter 0.12s ease-out; }
+.avatar-wall[data-pressed='true'] img { scale: 0.965; filter: brightness(0.93); }
+.avatar-stage[data-ending='open'] .avatar-wall { opacity: 0; transition: opacity 0.9s ease 0.3s; }
+/* a narrow phone: a little smaller, so the person and the whole buzzer are both in view */
+@container (max-aspect-ratio: 11/10) {
+  .avatar-stage[data-buzzer='true'] .avatar-clip { --clip-h: min(calc(100cqh - var(--stage-top) - var(--stage-foot)), 163cqw); top: auto; bottom: var(--stage-foot); }
+}
+
+/* smoke and water over the whole window (or over the preview box in the admin) */
+.avatar-burst { position: fixed; inset: 0; z-index: 70; pointer-events: none; overflow: hidden; }
+.avatar-burst canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.avatar-burst video { position: absolute; width: 2px; height: 2px; opacity: 0; }
+[data-preview] > .avatar-burst { position: absolute; }
+
+/* the buzzer as a watermark behind the page */
+.buzzer-mark { position: fixed; inset: 0; z-index: -1; display: flex; align-items: center; justify-content: center; padding: 5vmin; pointer-events: none; overflow: hidden; }
+.buzzer-mark[data-place='left'] { justify-content: flex-start; }
+.buzzer-mark[data-place='right'] { justify-content: flex-end; }
+.buzzer-mark img { height: auto; aspect-ratio: 1; object-fit: contain; }
+
+/* while the intro plays, nothing out of sight is drawn: phones need all their power for the film */
+:root[data-intro-rest] .site-page > :is(section:not(.hero), footer) { visibility: hidden; }
+
+/* the smallest phones with subtitles and every button on: the buttons need two rows */
+@container (max-width: 340px) and (max-aspect-ratio: 11/10) {
+  .avatar-stage:has(.avatar-lines) :is(.avatar-live, .avatar-wall) { --stage-foot: 15.6rem; }
+}

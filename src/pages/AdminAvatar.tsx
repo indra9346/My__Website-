@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Play, Plus, Trash2, Volume2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import AvatarIntro from '@/components/avatar/AvatarIntro';
+import EndingPanel from '@/components/admin/site/EndingPanel';
+import VoiceRecorder from '@/components/admin/site/VoiceRecorder';
 import { AdminPage, Choice, Field, MediaField, Panel, Range, SwitchRow, fieldClass } from '@/components/admin/site/parts';
 import { useSettingsSaver } from '@/components/admin/site/useSettingsSaver';
 import { useSiteSettings } from '@/context/SiteSettingsContext';
 import { englishVoices, hasSpeech, pickVoice, speak } from '@/lib/avatarVoice';
-import { DEFAULT_SETTINGS, activeParts, safeMedia } from '@/lib/siteSettings';
+import { DEFAULT_SETTINGS, activeParts, isSpoken, safeMedia } from '@/lib/siteSettings';
 import type { AvatarOptions, ScriptPart } from '@/lib/siteSettings';
 
 const newId = () => crypto.randomUUID();
@@ -19,7 +21,10 @@ const problemWith = (form: AvatarOptions): string | null => {
     if (part.audioUrl && !safeMedia(part.audioUrl)) return `The recording for “${name}” must be an https:// link or an upload.`;
     if (part.videoUrl && !safeMedia(part.videoUrl)) return `The clip for “${name}” must be an https:// link or an upload.`;
   }
-  if (!activeParts(form).length) return 'Add a talking clip to a script part, or allow the still picture. Until then visitors see no intro.';
+  for (const [name, url] of [['press film', form.ending.clipUrl], ['button picture', form.ending.buzzerImage], ['watermark picture', form.ending.watermarkImage]]) {
+    if (url && !safeMedia(url)) return `The ${name} must be an https:// link or an upload.`;
+  }
+  if (!activeParts(form).length) return 'Write some words, or add a talking clip. Until then visitors see no intro.';
   return null;
 };
 
@@ -82,7 +87,7 @@ const AdminAvatar = () => {
   return (
     <AdminPage
       title="Avatar"
-      intro="A live intro: the person walks in from the right, talks, and walks out to the left."
+      intro="A live intro: the person walks in from the right, talks, presses your logo buzzer, and the page forms out of the smoke."
       action={
         <div className="flex gap-2">
           <Button variant="outline" onClick={play} disabled={!!problem}><Play className="mr-2 h-4 w-4" />Preview</Button>
@@ -97,18 +102,20 @@ const AdminAvatar = () => {
         <SwitchRow label="Show on phones" checked={form.showOnMobile} onChange={(showOnMobile) => change({ showOnMobile })} />
         <SwitchRow label="Subtitles" checked={form.showCaptions} onChange={(showCaptions) => change({ showCaptions })} />
         <SwitchRow label="Mute button" note="The intro starts with sound. If the browser blocks it, the first click, tap or key turns the voice on." checked={form.showMute} onChange={(showMute) => change({ showMute })} />
-        <SwitchRow label="Tap to hear me" note="Phones keep every site silent until a tap. This label shows only while the sound is held back, and goes away at the first tap." checked={form.showSoundHint} onChange={(showSoundHint) => change({ showSoundHint })} />
-        <SwitchRow label="Skip intro button" note="Scrolling down or pressing Esc always ends the intro." checked={form.showSkip} onChange={(showSkip) => change({ showSkip })} />
+        <SwitchRow label="Tap to hear me" note="A small label, shown only while the browser holds the sound back. Without it, the first tap or click anywhere still turns the voice on and the talk starts again." checked={form.showSoundHint} onChange={(showSoundHint) => change({ showSoundHint })} />
+        <SwitchRow label="Skip intro button" note="One tap goes straight to the home page. Scrolling down or pressing Esc does the same." checked={form.showSkip} onChange={(showSkip) => change({ showSkip })} />
         <SwitchRow label="Resume buttons during the intro" note="When off, View Resume and Download Resume come back as soon as the intro ends." checked={form.showResume} onChange={(showResume) => change({ showResume })} />
       </Panel>
 
-      <div ref={previewBox} className="relative mb-6 aspect-[16/10] min-h-[26rem] w-full overflow-hidden rounded-xl border border-border bg-background">
+      <div ref={previewBox} data-preview className="relative mb-6 aspect-[16/10] min-h-[26rem] w-full overflow-hidden rounded-xl border border-border bg-background">
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-sm text-muted-foreground">
           {activeLook && <img src={activeLook.image} alt="" className="h-3/5 object-contain" />}
           <Button variant="outline" onClick={play} disabled={!!problem}><Play className="mr-2 h-4 w-4" />Play the intro here</Button>
         </div>
         <AvatarIntro options={form} playRequest={preview} />
       </div>
+
+      <EndingPanel value={form.ending} onChange={(ending) => change({ ending })} />
 
       <Panel title="Avatars" note="Use a full-body picture with the background removed (PNG or WebP). Choose which one appears.">
         <div className="space-y-4">
@@ -140,11 +147,12 @@ const AdminAvatar = () => {
         <Button type="button" variant="outline" className="mt-4" onClick={() => change({ looks: [...form.looks, { id: newId(), name: 'New avatar', image: '' }] })}><Plus className="mr-2 h-4 w-4" />Add avatar</Button>
       </Panel>
 
-      <Panel title="Script and clips" note="Clips play one after another. Let the first clip show you walking in from the right and the last one walking out to the left. The clip's own sound is your voice.">
+      <Panel title="Script and clips" note="Parts play one after another. Change the words, or add a part, and the live person speaks them: with your own recording when there is one, else with the browser voice. For lips that match every word, upload a new talking clip.">
         <div className="mb-5">
           <Choice label="Background to remove from the clips" value={form.clipBackground} onChange={(clipBackground) => change({ clipBackground })}
             options={[{ value: 'green', label: 'Green screen' }, { value: 'blue', label: 'Blue screen' }, { value: 'none', label: 'Keep it' }]} />
-          <SwitchRow label="Allow the still picture" note="For parts without a clip, a still picture slides in and a browser voice reads the words. It does not look like a live person." checked={form.allowPicture} onChange={(allowPicture) => change({ allowPicture })} />
+          <SwitchRow label="Live person for new words" note="Words without a clip are spoken by the moving person. The lips move, but do not match each word exactly." checked={form.liveBody} onChange={(liveBody) => change({ liveBody })} />
+          <SwitchRow label="Allow the still picture" note="Only used when the live person above is off or cannot load." checked={form.allowPicture} onChange={(allowPicture) => change({ allowPicture })} />
         </div>
         <div className="space-y-4">
           {form.script.map((part, index) => (
@@ -158,16 +166,30 @@ const AdminAvatar = () => {
               </div>
               <SwitchRow label="Use this part" checked={part.enabled} onChange={(enabled) => changePart(part.id, { enabled })} />
               <Field label="Heading">{(id) => <input id={id} value={part.label} maxLength={60} onChange={(event) => changePart(part.id, { label: event.target.value })} className={fieldClass} />}</Field>
-              <Field label="Words">{(id) => <textarea id={id} value={part.text} maxLength={400} rows={2} onChange={(event) => changePart(part.id, { text: event.target.value })} className={fieldClass} />}</Field>
+              <Field label="Words">{(id) => <textarea id={id} value={part.text} maxLength={1200} rows={3} onChange={(event) => changePart(part.id, { text: event.target.value })} className={fieldClass} />}</Field>
+              {(part.text.trim() || part.audioUrl) && (
+                <div className="space-y-1.5">
+                  {part.videoUrl && (
+                    <Choice label="Voice" value={part.voice} onChange={(voice) => changePart(part.id, { voice })}
+                      options={[{ value: 'auto', label: 'Automatic' }, { value: 'clip', label: "The clip's own voice" }, { value: 'spoken', label: 'Speak my words' }]} />
+                  )}
+                  <p className="text-sm text-muted-foreground" data-voice-now>
+                    Now heard: {!isSpoken(part) ? 'the voice in the clip' : part.audioUrl ? 'your recording' : 'the browser voice, reading the words above'}.
+                  </p>
+                </div>
+              )}
               <div className="grid gap-4 md:grid-cols-2">
-                <MediaField label="Your voice recording" note="MP3, M4A or WAV" kind="audio" folder="avatar" value={part.audioUrl} onChange={(audioUrl) => changePart(part.id, { audioUrl })} />
+                <div>
+                  <MediaField label="Your voice recording" note="MP3, M4A or WAV" kind="audio" folder="avatar" value={part.audioUrl} onChange={(audioUrl) => changePart(part.id, { audioUrl })} />
+                  <VoiceRecorder onSaved={(audioUrl) => { setDirty(true); setForm((current) => ({ ...current, script: current.script.map((item) => (item.id === part.id ? { ...item, audioUrl } : item)) })); }} />
+                </div>
                 <MediaField label="Talking clip" note="MP4, or WebM with a clear background" kind="video" folder="avatar" value={part.videoUrl} onChange={(videoUrl) => changePart(part.id, { videoUrl })} />
               </div>
             </div>
           ))}
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
-          <Button type="button" variant="outline" onClick={() => change({ script: [...form.script, { id: newId(), label: '', text: '', audioUrl: '', videoUrl: '', enabled: true }] })}><Plus className="mr-2 h-4 w-4" />Add part</Button>
+          <Button type="button" variant="outline" onClick={() => change({ script: [...form.script, { id: newId(), label: '', text: '', audioUrl: '', videoUrl: '', voice: 'auto', enabled: true }] })}><Plus className="mr-2 h-4 w-4" />Add part</Button>
           <Button type="button" variant="ghost" onClick={() => window.confirm('Replace the script here with the standard one? It is only saved when you press Save changes.') && change({ script: DEFAULT_SETTINGS.avatar.script })}>Use the standard script</Button>
         </div>
       </Panel>

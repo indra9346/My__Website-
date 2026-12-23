@@ -5,7 +5,12 @@ type Props = {
   src: string;
   background: AvatarOptions['clipBackground'];
   visible: boolean;
+  /** The clip before the visible one, while it fades away on top of it. */
+  fading?: boolean;
   muted: boolean;
+  loop?: boolean;
+  /** Set to let the person turn into vapour over this many seconds. */
+  dissolve?: number;
 };
 
 const KEY = { green: [0, 1, 0], blue: [0, 0, 1] } as const;
@@ -18,9 +23,22 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-varying vec2 uv; uniform sampler2D t; uniform vec3 k;
+varying vec2 uv; uniform sampler2D t; uniform vec3 k; uniform float gone; uniform float shape; uniform float wide;
+float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), f.x), f.y); }
+float cloud(vec2 p){ return noise(p) * .55 + noise(p * 2.1 + 7.) * .3 + noise(p * 4.3 + 3.) * .15; }
 float excess(vec3 c){ vec3 rest = c * (1. - k); return dot(c, k) - max(rest.r, max(rest.g, rest.b)); }
-void main(){ vec3 c = texture2D(t, uv).rgb;
+void main(){
+  // Turning into vapour: the picture is drawn up in soft curls while patches of it thin out.
+  vec2 at = uv; float left = 1.;
+  if (gone > 0.) {
+    vec2 q = vec2(uv.x * shape, uv.y); float n = cloud(q * 7. + vec2(0., gone * 1.6));
+    vec2 curl = vec2(cloud(q * 5. + 11. + gone) - .5, cloud(q * 5. + 23. - gone) - .3);
+    at += curl * vec2(.10 / shape, .13) * gone * gone;
+    left = (1. - smoothstep(n * .62, n * .62 + .38, gone));
+  }
+  vec3 c = texture2D(t, at).rgb;
   vec3 screen = texture2D(t, vec2(.015, .02)).rgb;
   float full = excess(screen);
   if (full < .15) { screen = k * .7; full = .7; }
@@ -29,20 +47,28 @@ void main(){ vec3 c = texture2D(t, uv).rgb;
   vec3 person = max(c - screen * mixed, 0.);
   person -= k * max(excess(person), 0.);
   // Light bounced off the backdrop tints skin and hair along the outline; take that out there only.
-  float edge = max(max(excess(texture2D(t, uv + vec2(.004, 0.)).rgb), excess(texture2D(t, uv - vec2(.004, 0.)).rgb)),
-    max(excess(texture2D(t, uv + vec2(0., .007)).rgb), excess(texture2D(t, uv - vec2(0., .007)).rgb))) / full;
+  float edge = max(max(excess(texture2D(t, at + vec2(.004, 0.)).rgb), excess(texture2D(t, at - vec2(.004, 0.)).rgb)),
+    max(excess(texture2D(t, at + vec2(0., .007)).rgb), excess(texture2D(t, at - vec2(0., .007)).rgb))) / full;
   float limit = person.r > person.b ? (person.r + person.b) * .5 + .02 : person.g;
   if (k.g > .5) person.g = mix(person.g, min(person.g, limit), smoothstep(.1, .5, edge));
   // Taking a little too much green leaves a pink rim on white and black clothes: bring it back to grey.
   if (k.g > .5) person.g = mix(person.g, max(person.g, min(person.r, person.b)), smoothstep(.02, .2, max(edge, mixed)));
-  gl_FragColor = vec4(min(person, vec3(alpha)), alpha); }`;
+  // The lower right of the built-in wide films is empty backdrop: only what is solid counts there.
+  if (wide > .5 && at.x > .875 && at.x < .937 && at.y > .785 && at.y < .88) {
+    float solid = smoothstep(.66, .97, alpha); person *= solid / max(alpha, .001); alpha = solid;
+  }
+  gl_FragColor = vec4(min(person, vec3(alpha)), alpha) * left; }`;
 
 /** A talking clip whose green or blue background is removed while it plays. */
-const LiveClip = forwardRef<HTMLVideoElement, Props>(({ src, background, visible, muted }, ref) => {
+const LiveClip = forwardRef<HTMLVideoElement, Props>(({ src, background, visible, fading = false, muted, loop = false, dissolve = 0 }, ref) => {
   const video = useRef<HTMLVideoElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const [plain, setPlain] = useState(background === 'none');
+  const dissolving = useRef({ seconds: 0, since: 0 });
+  useEffect(() => {
+    dissolving.current = { seconds: dissolve, since: performance.now() };
+  }, [dissolve]);
   useImperativeHandle(ref, () => video.current as HTMLVideoElement);
 
   useEffect(() => {
@@ -77,12 +103,19 @@ const LiveClip = forwardRef<HTMLVideoElement, Props>(({ src, background, visible
     ([[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]] as const)
       .forEach(([name, value]) => gl.texParameteri(gl.TEXTURE_2D, name, value));
 
+    const gone = gl.getUniformLocation(program, 'gone');
+    const shape = gl.getUniformLocation(program, 'shape');
+    const wide = gl.getUniformLocation(program, 'wide');
     let frame = 0;
     let drawnAt = -1;
+    let goneAt = -1;
     const draw = () => {
       frame = requestAnimationFrame(draw);
       // A picture that has not changed is not drawn again: the clip runs smoother.
-      if (source.readyState < 2 || source.currentTime === drawnAt) return;
+      const { seconds, since } = dissolving.current;
+      const part = seconds ? Math.min(1, (performance.now() - since) / (seconds * 1000)) : 0;
+      if (source.readyState < 2 || (source.currentTime === drawnAt && part === goneAt)) return;
+      const fresh = source.currentTime !== drawnAt;
       drawnAt = source.currentTime;
       if (surface.width !== source.videoWidth || surface.height !== source.videoHeight) {
         surface.width = source.videoWidth;
@@ -90,7 +123,13 @@ const LiveClip = forwardRef<HTMLVideoElement, Props>(({ src, background, visible
         gl.viewport(0, 0, surface.width, surface.height);
       }
       try {
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+        if (part !== goneAt) {
+          goneAt = part;
+          gl.uniform1f(gone, part);
+        }
+        gl.uniform1f(shape, surface.width / surface.height);
+        gl.uniform1f(wide, /^\/avatar\/[124]-/.test(src) && surface.width > surface.height * 1.5 ? 1 : 0);
+        if (fresh) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       } catch {
         // The clip's server does not allow reading its pixels: show the clip as it is.
@@ -108,9 +147,9 @@ const LiveClip = forwardRef<HTMLVideoElement, Props>(({ src, background, visible
   };
 
   return (
-    <div className="avatar-live" data-visible={visible}>
+    <div className="avatar-live" data-visible={visible} data-fading={fading} style={plain && dissolve ? { opacity: 0, transition: `opacity ${dissolve}s ease` } : undefined}>
       <div ref={box} className="avatar-clip">
-      <video ref={video} src={src} crossOrigin={background === 'none' ? undefined : 'anonymous'} playsInline preload="auto" muted={muted} onLoadedMetadata={readShape} style={{ opacity: plain ? 1 : 0 }} />
+      <video ref={video} src={src} crossOrigin={background === 'none' ? undefined : 'anonymous'} playsInline preload="auto" muted={muted} loop={loop} onLoadedMetadata={readShape} style={{ opacity: plain ? 1 : 0 }} />
       {background !== 'none' && <canvas ref={canvas} aria-hidden="true" style={{ opacity: plain ? 0 : 1 }} />}
       </div>
     </div>
