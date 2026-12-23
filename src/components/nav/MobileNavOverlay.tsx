@@ -1,3 +1,4 @@
+import { useSiteSettings } from '@/context/SiteSettingsContext';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
@@ -42,6 +43,7 @@ const MobileNavOverlay = ({
   onClose,
   onSectionSelect,
 }: MobileNavOverlayProps) => {
+  const { theme } = useSiteSettings();
   if (typeof document === 'undefined') return null;
 
   return createPortal(
@@ -131,7 +133,7 @@ const MobileNavOverlay = ({
               <Link to="/ai-content" onClick={onClose} className="nav-mobile-link mt-2">
                 <span className="flex items-center gap-3">
                   <span className="nav-mobile-icon"><Clapperboard size={20} /></span>
-                  <span>AI Content</span>
+                  <span>{theme.videoPage.button}</span>
                 </span>
                 <ChevronRight size={16} className="text-muted-foreground/40" />
               </Link>

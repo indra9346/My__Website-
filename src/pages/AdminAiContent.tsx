@@ -10,7 +10,8 @@ import { useSettingsSaver } from '@/components/admin/site/useSettingsSaver';
 import { useSiteSettings } from '@/context/SiteSettingsContext';
 import { AI_VIDEOS_QUERY_KEY, deleteAiVideo, fetchAiVideos, orderAiVideos, readShape, saveAiVideo } from '@/lib/aiContent';
 import type { AiVideo, AiVideoRow } from '@/lib/aiContent';
-import { MAX_UPLOAD_MB, acceptFor, removeMedia, safeMedia, uploadMedia } from '@/lib/siteSettings';
+import { DEFAULT_SETTINGS, MAX_UPLOAD_MB, VIDEO_NAME_LIMITS, acceptFor, removeMedia, safeMedia, uploadMedia } from '@/lib/siteSettings';
+import type { VideoPageNames } from '@/lib/siteSettings';
 
 const titleFrom = (fileName: string) => {
   const name = fileName.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s[0-9a-f]{8,}$/i, '').trim();
@@ -43,6 +44,40 @@ const VideoCard = ({ video, first, last, busy, onSave, onMove, onRemove }: { vid
   );
 };
 
+const NAME_FIELDS = [
+  { key: 'button', label: 'Button name', note: 'Shown in the top bar, the phone menu and on the home page.' },
+  { key: 'title', label: 'Page title', note: 'The heading of the page and the name of its browser tab.' },
+  { key: 'intro', label: 'Line under the title', note: 'Leave it empty to hide it.' },
+] as const;
+
+const PageNames = () => {
+  const { theme, loaded, ready } = useSiteSettings();
+  const saveTheme = useSettingsSaver('theme');
+  const [draft, setDraft] = useState<VideoPageNames | null>(null);
+  const names = draft ?? theme.videoPage;
+  const clean = { button: names.button.trim(), title: names.title.trim(), intro: names.intro.trim() };
+  const blank = !clean.button || !clean.title;
+  const dirty = NAME_FIELDS.some(({ key }) => clean[key] !== theme.videoPage[key]);
+  return (
+    <Panel title="Names">
+      <div className="space-y-4">
+        {NAME_FIELDS.map(({ key, label, note }) => (
+          <Field key={key} label={label} note={note}>
+            {(id) => <input id={id} value={names[key]} maxLength={VIDEO_NAME_LIMITS[key]} onChange={(event) => setDraft({ ...names, [key]: event.target.value })} className={fieldClass} />}
+          </Field>
+        ))}
+        {blank && <p role="alert" className="text-sm text-red-400">The button and the page need a name.</p>}
+        <div className="flex flex-wrap gap-2">
+          <Button disabled={!loaded || !ready || !dirty || blank || saveTheme.isPending} onClick={() => saveTheme.mutate({ ...theme, videoPage: clean }, { onSuccess: () => setDraft(null) })}>
+            {saveTheme.isPending ? 'Saving…' : 'Save names'}
+          </Button>
+          <Button variant="ghost" onClick={() => setDraft(DEFAULT_SETTINGS.theme.videoPage)}>Use the standard names</Button>
+        </div>
+      </div>
+    </Panel>
+  );
+};
+
 const AdminAiContent = () => {
   const { visibility, loaded, ready } = useSiteSettings();
   const saveVisibility = useSettingsSaver('visibility');
@@ -57,7 +92,7 @@ const AdminAiContent = () => {
 
   const change = useMutation({
     mutationFn: (task: () => Promise<void>) => task(),
-    onSuccess: () => toast({ title: 'Saved', description: 'The AI Content page is up to date.' }),
+    onSuccess: () => toast({ title: 'Saved', description: 'Your videos page is up to date.' }),
     onError: (problem: Error) => toast({ title: 'Not saved', description: problem.message, variant: 'destructive' }),
     onSettled: refresh,
   });
@@ -88,7 +123,7 @@ const AdminAiContent = () => {
     setProgress('');
     setProblems(failed);
     if (picker.current) picker.current.value = '';
-    if (added) toast({ title: added === 1 ? 'Video added' : `${added} videos added`, description: 'Now on your AI Content page.' });
+    if (added) toast({ title: added === 1 ? 'Video added' : `${added} videos added`, description: 'Now on your videos page.' });
     refresh();
   };
   const drop = (event: DragEvent) => {
@@ -118,19 +153,21 @@ const AdminAiContent = () => {
 
   return (
     <AdminPage
-      title="AI Content"
-      intro="Videos you add here play by themselves, muted and in a loop, on your AI Content page."
+      title="Video Content"
+      intro="Videos you add here play by themselves, muted and in a loop, on your videos page."
       action={<Button asChild variant="outline"><Link to="/ai-content" target="_blank">Open the page <ExternalLink className="ml-2 h-4 w-4" /></Link></Button>}
     >
       <Panel title="Show it">
         <SwitchRow
-          label="AI Content page and button"
+          label="Videos page and button"
           note="Off hides the button and closes the page for visitors."
           checked={visibility.aiContent}
           disabled={!loaded || !ready || saveVisibility.isPending}
           onChange={(aiContent) => saveVisibility.mutate({ ...visibility, aiContent })}
         />
       </Panel>
+      <PageNames />
+
       <Panel title="Add videos">
         <div onDragOver={(event) => event.preventDefault()} onDrop={drop} className="rounded-lg border-2 border-dashed border-border p-6 text-center">
           <Button type="button" disabled={busy} onClick={() => picker.current?.click()}>

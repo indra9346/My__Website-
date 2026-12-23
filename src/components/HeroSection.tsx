@@ -170,7 +170,7 @@ const WorkCards = () => {
 
 const HeroSection = () => {
   const { enterAIMode } = useAI();
-  const { visibility } = useSiteSettings();
+  const { visibility, theme } = useSiteSettings();
   const intro = useHeroIntro();
 
   return (
@@ -280,7 +280,7 @@ const HeroSection = () => {
               <motion.div className="hero-ai hero-content" variants={rise}>
                 <Link to="/ai-content" className="hero-content-link">
                   <Clapperboard size={19} aria-hidden="true" />
-                  AI Content
+                  {theme.videoPage.button}
                 </Link>
               </motion.div>
             )}

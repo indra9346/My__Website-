@@ -50,8 +50,8 @@ const Admin = () => {
         <Link to="/admin/ai-content" className="glass p-6 rounded-lg hover:border-neon-cyan border border-transparent transition-colors flex items-start gap-4">
           <Clapperboard className="w-8 h-8 text-neon-cyan shrink-0 mt-1" />
           <div>
-            <h3 className="text-xl font-bold mb-2">AI Content</h3>
-            <p className="text-muted-foreground">Upload the videos that loop on your AI Content page</p>
+            <h3 className="text-xl font-bold mb-2">Video Content</h3>
+            <p className="text-muted-foreground">Upload your looping videos and name their page and button</p>
           </div>
         </Link>
 

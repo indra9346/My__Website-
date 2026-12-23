@@ -17,7 +17,13 @@ export type Visibility = {
   aiCorePanel: boolean;
 };
 
+/** The wording of the videos page (/ai-content) and of the buttons that lead to it. */
+export type VideoPageNames = { button: string; title: string; intro: string };
+export const VIDEO_NAME_LIMITS = { button: 20, title: 40, intro: 140 } as const;
+
 export type ThemeOptions = {
+  /** Kept in this group because the database accepts only its three existing groups. */
+  videoPage: VideoPageNames;
   goldStrength: 'soft' | 'medium' | 'rich';
   patternStrength: 'soft' | 'medium' | 'rich';
   patternSize: 'small' | 'medium' | 'large';
@@ -76,7 +82,13 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     aiContent: true,
     aiCorePanel: true,
   },
-  theme: { goldStrength: 'soft', patternStrength: 'medium', patternSize: 'medium', patternMotion: 'calm' },
+  theme: {
+    videoPage: { button: 'Video Content', title: 'Video Content', intro: 'Videos I made with AI. Tap one to watch it with sound.' },
+    goldStrength: 'soft',
+    patternStrength: 'medium',
+    patternSize: 'medium',
+    patternMotion: 'calm',
+  },
   avatar: {
     looks: [{ id: 'default', name: 'Indra, red polo', image: '/avatar/indra-default.webp' }],
     activeLookId: 'default',
@@ -137,7 +149,11 @@ const readVisibility = (raw: unknown): Visibility => {
 const readTheme = (raw: unknown): ThemeOptions => {
   const source = isObject(raw) ? raw : {};
   const base = DEFAULT_SETTINGS.theme;
+  const names = isObject(source.videoPage) ? source.videoPage : {};
+  const name = (key: 'button' | 'title') => text(names[key]).trim().slice(0, VIDEO_NAME_LIMITS[key]) || base.videoPage[key];
   return {
+    // The button and the title can never be blank; the line under the title may be.
+    videoPage: { button: name('button'), title: name('title'), intro: text(names.intro, base.videoPage.intro).trim().slice(0, VIDEO_NAME_LIMITS.intro) },
     goldStrength: oneOf(source.goldStrength, ['soft', 'medium', 'rich'] as const, base.goldStrength),
     patternStrength: oneOf(source.patternStrength, ['soft', 'medium', 'rich'] as const, base.patternStrength),
     patternSize: oneOf(source.patternSize, ['small', 'medium', 'large'] as const, base.patternSize),

@@ -99,19 +99,22 @@ const AIContent = () => {
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
-  const { visibility, loaded } = useSiteSettings();
+  const { visibility, loaded, theme } = useSiteSettings();
+  const names = theme.videoPage;
   const { data: videos, isLoading, isError } = useQuery({ queryKey: AI_VIDEOS_QUERY_KEY, queryFn: fetchAiVideos, enabled: visibility.aiContent });
   const [open, setOpen] = useState<AiVideo | null>(null);
   const shown = (videos ?? []).filter((video) => video.active);
 
   useEffect(() => {
     const before = document.title;
-    document.title = 'AI Content | K S Indra Kumar';
     window.scrollTo(0, 0);
     return () => {
       document.title = before;
     };
   }, []);
+  useEffect(() => {
+    document.title = `${names.title} | K S Indra Kumar`;
+  }, [names.title]);
 
   if (loaded && !visibility.aiContent) return <Navigate to="/" replace />;
 
@@ -128,14 +131,15 @@ const AIContent = () => {
         </div>
       </header>
       <main className="container mx-auto flex-1 px-4 pb-8 pt-5">
-        <h1 className="ai-title">AI Content</h1>
-        <p className="ai-intro">Videos I made with AI. Tap one to watch it with sound.</p>
+        <h1 className="ai-title">{names.title}</h1>
+        <p className="ai-intro">{names.intro}</p>
         {isLoading && <p className="ai-note" role="status">Loading the videos…</p>}
         {isError && <p className="ai-note" role="alert">The videos could not be loaded. Please refresh the page.</p>}
         {!isLoading && !isError && shown.length === 0 && <p className="ai-note">The first videos are on their way. Please check back soon.</p>}
         <div className="ai-wall">
           {intoColumns(shown, columnCount).map((column, index) => (
-            <ul key={index}>
+            // A single video gets the room of the whole page, as far as its height fits the screen.
+            <ul key={index} style={shown.length === 1 ? { maxWidth: `calc(74vh * ${shown[0].aspect_ratio || 16 / 9})` } : undefined}>
               {column.map((video) => <VideoTile key={video.id} video={video} paused={!!open} onOpen={() => setOpen(video)} />)}
             </ul>
           ))}

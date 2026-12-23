@@ -9,7 +9,7 @@ import { useAI } from '../context/AIContext';
 
 const NavBar = () => {
   const { enterAIMode } = useAI();
-  const { visibility } = useSiteSettings();
+  const { visibility, theme } = useSiteSettings();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState('home');
@@ -200,7 +200,7 @@ const NavBar = () => {
               </motion.a>
               {visibility.aiContent && (
                 <Link to="/ai-content" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md font-medium text-sm border border-neon-cyan text-neon-cyan hover:bg-neon-cyan/10 transition-colors">
-                  <Clapperboard size={15} aria-hidden="true" /> AI Content
+                  <Clapperboard size={15} aria-hidden="true" /> <span className="whitespace-nowrap">{theme.videoPage.button}</span>
                 </Link>
               )}
               {visibility.aiModeButton && (

@@ -18,7 +18,7 @@ const GROUPS: { title: string; items: { key: keyof Visibility; label: string; no
     items: [
       { key: 'avatarIntro', label: 'Avatar intro', note: 'The introduction on the home page and its “Play my intro” button.' },
       { key: 'projectAds', label: 'AI ads on projects', note: 'The “AI ads” button on project cards. Each ad also has its own switch.' },
-      { key: 'aiContent', label: 'AI Content page', note: 'The page of looping videos and its buttons in the top bar and on the home page.' },
+      { key: 'aiContent', label: 'Video Content page', note: 'The page of looping videos and its buttons in the top bar and on the home page.' },
       { key: 'aiModeButton', label: '“Go Into AI Mode” button', note: 'In the top bar and on the home page.' },
       { key: 'aiCorePanel', label: 'AI Core Interface box', note: 'The robot with the diagnostic console in the About section.' },
     ],
