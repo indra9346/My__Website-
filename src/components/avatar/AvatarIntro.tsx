@@ -101,6 +101,8 @@ const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, w
   const [ended, setEnded] = useState<'no' | 'going' | 'open'>('no');
   const [dissolve, setDissolve] = useState(0);
   const [burst, setBurst] = useState<Spot | null>(null);
+  // The hand is on the button; `deep` once the button has given way.
+  const [push, setPush] = useState<{ x: number; y: number; deep: boolean } | null>(null);
   const buzzer = useRef<HTMLImageElement>(null);
   const timers = useRef<number[]>([]);
   const revealRef = useRef(onReveal);
@@ -118,17 +120,15 @@ const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, w
       return 'idle';
     });
   }, []);
-  const vanish = useCallback((pressed: boolean) => {
+  const vanish = useCallback(() => {
     if (timers.current.length) return;
     const later = (seconds: number, job: () => void) => timers.current.push(window.setTimeout(job, seconds * 1000));
     setEnded('going');
+    setPush((now) => now && { ...now, deep: true });
     const button = buzzer.current?.getBoundingClientRect();
-    if (pressed && button?.width) {
-      const x = button.left + button.width / 2;
-      const y = button.top + button.height / 2;
-      const corner = wholePage ? null : stageRef.current?.getBoundingClientRect();
-      if (bursts) setBurst({ x: x - (corner?.left ?? 0), y: y - (corner?.top ?? 0) });
-      if (wholePage) window.dispatchEvent(new CustomEvent<BuzzerPressed>('buzzer-pressed', { detail: { x, y, size: button.width, delay: ending.pageDelay } }));
+    if (wholePage && button?.width && ending.kind === 'buzzer') {
+      const detail = { x: button.left + button.width / 2, y: button.top + button.height / 2, size: button.width, delay: ending.pageDelay };
+      window.dispatchEvent(new CustomEvent<BuzzerPressed>('buzzer-pressed', { detail }));
     }
     later(HOLD, () => setDissolve(ending.dissolveSeconds));
     later(ending.pageDelay, () => {
@@ -136,7 +136,30 @@ const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, w
       revealRef.current?.();
     });
     later(Math.max(HOLD + ending.dissolveSeconds, ending.pageDelay + 1.3) + 0.15, close);
-  }, [close, ending, wholePage, bursts]);
+  }, [close, ending, wholePage]);
+  // The hand has reached the button: a little creeps out first. The burst itself calls `vanish`.
+  const pressing = useRef(false);
+  const playingNow = useRef('');
+  const unlocked = useRef(new WeakSet<HTMLVideoElement>());
+  playingNow.current = phase === 'talk' || phase === 'enter' ? part?.id ?? '' : burst ? SMOKE : '';
+  const press = useCallback(() => {
+    if (pressing.current) return;
+    pressing.current = true;
+    const film = clipRefs.current[PRESS_ID];
+    const button = buzzer.current?.getBoundingClientRect();
+    const place = film?.parentElement?.getBoundingClientRect();
+    if (button?.width && place?.width && !ending.clipUrl) {
+      setPush({ x: (button.left + button.width / 2 - place.left) / place.width, y: (button.top + button.height / 2 - place.top) / place.height, deep: false });
+    }
+    if (!bursts || !button?.width) {
+      vanish();
+      return;
+    }
+    // The person keeps the hand there, calmly, for as long as the slow start lasts.
+    if (film && ending.buildSeconds) film.playbackRate = Math.min(1, Math.max(0.4, (film.duration - film.currentTime) / (ending.buildSeconds + 1.4)));
+    const corner = wholePage ? null : stageRef.current?.getBoundingClientRect();
+    setBurst({ x: button.left + button.width / 2 - (corner?.left ?? 0), y: button.top + button.height / 2 - (corner?.top ?? 0), size: button.width });
+  }, [bursts, ending, vanish, wholePage]);
   useEffect(() => () => timers.current.forEach((timer) => window.clearTimeout(timer)), []);
   const leave = useCallback(() => setPhase((current) => (current === 'idle' ? current : 'exit')), []);
   const waitRef = useRef<() => void>();
@@ -144,8 +167,8 @@ const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, w
     waitRef.current?.();
     if (index + 1 >= parts.length) {
       // The film of the press may stop on its last picture while the person dissolves.
-      if (timers.current.length) return;
-      if (ending.kind === 'fade' && clip) vanish(false);
+      if (timers.current.length || pressing.current) return;
+      if (ending.kind === 'fade' && clip) vanish();
       else leave();
       return;
     }
@@ -185,6 +208,8 @@ const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, w
     setEnded('no');
     setDissolve(0);
     setBurst(null);
+    setPush(null);
+    pressing.current = false;
     setFading(-1);
     const begin = () => {
       if (cancelled) return;
@@ -332,7 +357,7 @@ const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, w
       const gone = goneAt(part.videoUrl, box);
       const watchExit = gone ? window.setInterval(() => video.currentTime >= gone && next(), 40) : 0;
       // The film shows the hand reaching the button at one exact moment: everything starts there.
-      const watchPress = part.id === PRESS_ID ? window.setInterval(() => video.currentTime >= ending.pressAt && vanish(true), 16) : 0;
+      const watchPress = part.id === PRESS_ID ? window.setInterval(() => video.currentTime >= ending.pressAt && press(), 16) : 0;
       video.addEventListener('timeupdate', follow);
       video.addEventListener('ended', next);
       video.addEventListener('error', failed);
@@ -362,36 +387,53 @@ const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, w
       stopSpeaking();
       body?.pause();
     };
-  }, [phase, part, clip, sound, next, vanish, options.voice, options.allowPicture, ending.pressAt, ending.sound, box]);
+  }, [phase, part, clip, sound, next, press, options.voice, options.allowPicture, ending.pressAt, ending.sound, box]);
 
   // The browser refused sound: the first click, tap or key anywhere turns the voice on, and a talk
-  // that has already begun starts again, so the visitor hears all of it.
+  // that has already begun starts again, so the visitor hears all of it. Taps while the clips
+  // are loading, or before a refusal is known, unlock the clips as well.
   useEffect(() => {
-    if (phase === 'idle' || phase === 'load' || sound) return undefined;
+    if (phase === 'idle') return undefined;
     const wake = (event: Event) => {
       if (mutedByVisitor.current || (event as KeyboardEvent).key === 'Escape') return;
       if (event.target instanceof Element && event.target.closest('.avatar-panel')) return;
       // The end of a scroll is a touch too, but it does not allow sound.
       if (event.type === 'touchend' && navigator.userActivation && !navigator.userActivation.isActive) return;
+      const spoken = (id: string) => parts.some((item) => item.id === id && isSpoken(item));
+      // Phones unlock each clip only inside the tap itself. An iPhone lets one clip at a time have
+      // sound and stops the others, so the rest are unlocked in silence and the talk goes last.
       Object.entries(clipRefs.current).forEach(([id, video]) => {
-        if (!video) return;
-        // Phones unlock the sound of each clip only inside the tap itself.
-        video.muted = false;
-        const now = id === part?.id;
-        const spoken = parts.some((item) => item.id === id && isSpoken(item));
-        if (spoken) video.muted = true;
-        if (now && part.text.trim()) video.currentTime = 0;
-        video.play().catch(() => undefined);
-        if (now) return;
-        video.pause();
-        if (id === SMOKE) video.currentTime = 0;
+        if (!video || (phase !== 'load' && (id === part?.id || !video.paused)) || unlocked.current.has(video)) return;
+        unlocked.current.add(video);
+        video.muted = true;
+        const at = video.currentTime;
+        video.play().then(() => {
+          // It may have become the clip on the stage meanwhile.
+          if (playingNow.current === id) return;
+          video.pause();
+          video.currentTime = at;
+        }).catch(() => undefined);
       });
+      if (hasSpeech()) window.speechSynthesis.resume();
+      if (phase === 'load' || sound) return;
+      const video = part && clipRefs.current[part.id];
+      if (video) {
+        if (part.text.trim()) video.currentTime = 0;
+        video.muted = spoken(part.id) || (part.id === PRESS_ID && !ending.sound);
+        video.play().catch((error: DOMException) => {
+          // A restart also ends up here; only a real refusal goes back to silence.
+          if (error.name !== 'NotAllowedError') return;
+          video.muted = true;
+          setSound(false);
+          video.play().catch(() => undefined);
+        });
+      }
       setSound(true);
     };
-    const kinds = ['mousedown', 'click', 'touchend', 'keydown'];
+    const kinds = ['click', 'touchend', 'keydown'];
     kinds.forEach((kind) => document.addEventListener(kind, wake, true));
     return () => kinds.forEach((kind) => document.removeEventListener(kind, wake, true));
-  }, [phase, sound, part, parts]);
+  }, [phase, sound, part, parts, ending.sound]);
 
   const hideResume = phase !== 'idle' && phase !== 'load' && !options.showResume;
   useEffect(() => {
@@ -463,6 +505,9 @@ const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, w
       ref={(element) => { clipRefs.current[SMOKE] = element; }}
       options={ending}
       from={burst}
+      person={() => clipRefs.current[PRESS_ID]}
+      background={options.clipBackground}
+      onBurst={vanish}
       muted={!sound || !ending.sound}
       phone={phone}
       onOver={() => setBurst(null)}
@@ -492,7 +537,7 @@ const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, w
         >
           <span className="avatar-ground" aria-hidden="true" />
           {ending.kind === 'buzzer' && (
-            <div className="avatar-clip avatar-wall" data-hung={phase !== 'load'} data-pressed={ended !== 'no'} aria-hidden="true">
+            <div className="avatar-clip avatar-wall" data-hung={phase !== 'load'} data-pressed={!!push || ended !== 'no'} aria-hidden="true">
               <img ref={buzzer} src={ending.buzzerImage || BUZZER_IMAGE} alt="" style={ending.clipUrl ? { left: `${ending.buzzerX}%`, top: `${ending.buzzerY}%` } : undefined} />
             </div>
           )}
@@ -512,6 +557,7 @@ const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, w
                 muted={!sound || isSpoken(item) || (item.id === PRESS_ID && !ending.sound)}
                 loop={isSpoken(item)}
                 dissolve={position === index ? dissolve : 0}
+                push={item.id === PRESS_ID ? push : null}
               />
             );
           })}

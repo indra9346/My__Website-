@@ -11,6 +11,8 @@ type Props = {
   loop?: boolean;
   /** Set to let the person turn into vapour over this many seconds. */
   dissolve?: number;
+  /** The button in this film sinks in: a little at the press, fully when `deep` is set. */
+  push?: { x: number; y: number; deep: boolean } | null;
 };
 
 const KEY = { green: [0, 1, 0], blue: [0, 0, 1] } as const;
@@ -23,7 +25,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-varying vec2 uv; uniform sampler2D t; uniform vec3 k; uniform float gone; uniform float shape; uniform float wide;
+varying vec2 uv; uniform sampler2D t; uniform vec3 k; uniform float gone; uniform float shape; uniform float wide; uniform vec3 push;
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), f.x), f.y); }
@@ -38,8 +40,15 @@ void main(){
     at += curl * vec2(.10 / shape, .13) * gone * gone;
     left = (1. - smoothstep(n * .62, n * .62 + .38, gone));
   }
+  float sunk = 0.;
+  if (push.z > 0.) {
+    vec2 b = (at - push.xy) * vec2(shape, 1.); float r = length(b);
+    sunk = push.z * (1. - smoothstep(.050, .058, r));
+    at += (at - push.xy) * .085 * sunk + vec2(0., -.0012) * sunk;
+  }
   vec3 c = texture2D(t, at).rgb;
   vec3 screen = texture2D(t, vec2(.015, .02)).rgb;
+  c *= 1. - .13 * sunk;
   float full = excess(screen);
   if (full < .15) { screen = k * .7; full = .7; }
   float mixed = clamp(excess(c) / (full * .9), 0., 1.);
@@ -60,7 +69,7 @@ void main(){
   gl_FragColor = vec4(min(person, vec3(alpha)), alpha) * left; }`;
 
 /** A talking clip whose green or blue background is removed while it plays. */
-const LiveClip = forwardRef<HTMLVideoElement, Props>(({ src, background, visible, fading = false, muted, loop = false, dissolve = 0 }, ref) => {
+const LiveClip = forwardRef<HTMLVideoElement, Props>(({ src, background, visible, fading = false, muted, loop = false, dissolve = 0, push = null }, ref) => {
   const video = useRef<HTMLVideoElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -69,6 +78,8 @@ const LiveClip = forwardRef<HTMLVideoElement, Props>(({ src, background, visible
   useEffect(() => {
     dissolving.current = { seconds: dissolve, since: performance.now() };
   }, [dissolve]);
+  const pushing = useRef(push);
+  pushing.current = push;
   useImperativeHandle(ref, () => video.current as HTMLVideoElement);
 
   useEffect(() => {
@@ -106,6 +117,8 @@ const LiveClip = forwardRef<HTMLVideoElement, Props>(({ src, background, visible
     const gone = gl.getUniformLocation(program, 'gone');
     const shape = gl.getUniformLocation(program, 'shape');
     const wide = gl.getUniformLocation(program, 'wide');
+    const sink = gl.getUniformLocation(program, 'push');
+    let sunk = 0;
     let frame = 0;
     let drawnAt = -1;
     let goneAt = -1;
@@ -129,6 +142,12 @@ const LiveClip = forwardRef<HTMLVideoElement, Props>(({ src, background, visible
         }
         gl.uniform1f(shape, surface.width / surface.height);
         gl.uniform1f(wide, /^\/avatar\/[124]-/.test(src) && surface.width > surface.height * 1.5 ? 1 : 0);
+        const button = pushing.current;
+        if (button || sunk) {
+          const goal = button ? (button.deep ? 1 : 0.4) : 0;
+          sunk += (goal - sunk) * (button?.deep ? 0.35 : 0.2);
+          gl.uniform3f(sink, button?.x ?? 0, button?.y ?? 0, sunk);
+        }
         if (fresh) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       } catch {

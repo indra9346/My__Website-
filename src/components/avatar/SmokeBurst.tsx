@@ -1,84 +1,96 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
-import type { EndingOptions } from '@/lib/siteSettings';
+import type { AvatarOptions, EndingOptions } from '@/lib/siteSettings';
 
-export type Spot = { x: number; y: number };
+export type Spot = { x: number; y: number; /** Width of the button on the screen. */ size: number };
 type Props = {
   options: EndingOptions;
-  /** Where the buzzer is, from the top left corner of this layer. Setting it starts the burst. */
+  /** Where the buzzer is, from the top left corner of this layer. Setting it starts the outflow. */
   from: Spot | null;
   muted: boolean;
   phone: boolean;
+  /** The film of the person at the button. They stay in front until the cloud closes over them. */
+  person: () => HTMLVideoElement | null;
+  background: AvatarOptions['clipBackground'];
+  /** The button gives way completely: from here on everything pours out. */
+  onBurst: () => void;
   onOver: () => void;
 };
 
 const VERTEX = 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }';
-// The smoke is a rendered cloud on black: its brightness is its thickness. Around it a sheet of water runs
-// outwards from the buzzer and leaves drops behind that catch the light.
+// One film holds three pictures: clear water above (grey is nothing, brighter is shine, darker is
+// body), below it the thickness and the light of the smoke. Its middle is the middle of the buzzer.
 const FRAGMENT = `#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
 precision mediump float;
 #endif
-uniform sampler2D film; uniform vec2 size, from, span; uniform float s, dpr, ready, smoke, water, gold, reach;
+uniform sampler2D film, person, hand; uniform vec2 size, from, span; uniform vec4 stand; uniform vec3 key;
+uniform float at, ready, smoke, water, gold, button, front, matte;
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), f.x), f.y); }
-float front(float age){ return 1.2 * (1. - exp(-age * 1.35)); }
+float excess(vec3 c){ vec3 rest = c * (1. - key); return dot(c, key) - max(rest.r, max(rest.g, rest.b)); }
+vec2 low(vec2 uv, float side){ return vec2((clamp(uv.x, .004, .996) + side) * .5, (2. + clamp(uv.y, .004, .996)) / 3.); }
 void main(){
-  vec2 px = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y), d = px - from;
-  float r = length(d) / reach;
-  vec3 colour = vec3(0.); float alpha = 0.;
-  if (water > 0.) {
-    vec2 q = d / (dpr * 150.);
-    float n = noise(q + s * .5) * .6 + noise(q * 2.3 - s * .7) * .4;
-    float back = r - front(s) + (n - .5) * .16;
-    float sheet = smoothstep(.015, -.03, back) * exp(back * 4.2) * exp(-s * .75);
-    float slope = (cos(back * 62. + n * 9.) + .5 * cos(back * 118. - n * 14.)) * sheet;
-    float light = slope * (dot(d / max(length(d), 1.), vec2(-.6, -.8)) * .7 + .45);
-    float shine = pow(max(light, 0.), 1.4), shade = max(-light, 0.);
-    float a = clamp(shine * .95 + shade * .3, 0., 1.) * water;
-    colour = mix(vec3(.42, .35, .22), vec3(1.), shine / max(shine + shade, .001)) * a; alpha = a;
-    // drops
-    float cell = 54. * dpr; vec2 id = floor(px / cell); float h = hash(id + 3.1);
-    if (h < .34) {
-      vec2 mid = (id + .5 + (vec2(hash(id + 8.7), hash(id + 1.9)) - .5) * .5) * cell;
-      float age = s - .08 + log(max(1. - length(mid - from) / reach / 1.2, .02)) / 1.35;
-      float big = mix(.05, .17, pow(hash(id + 5.3), 2.)) * cell * smoothstep(0., .12, age);
-      mid.y += max(age - .5, 0.) * max(age - .5, 0.) * big * .35;
-      vec2 e = (px - mid) / max(big, .001); e.y *= .9; float m = length(e);
-      float body = smoothstep(1., .86, m) * smoothstep(0., .08, age) * (1. - smoothstep(1.7, 3.1, age)) * water;
-      float rim = smoothstep(.45, 1., m);
-      float spot = smoothstep(.34, .12, length(e - vec2(-.34, -.4)));
-      float glow = smoothstep(.2, 1., e.y * .8 + .2) * (1. - rim * .6);
-      vec3 drop = mix(vec3(.86, .82, .72), vec3(.38, .31, .19), rim * (.55 - .35 * e.y)); drop = mix(drop, vec3(1.), max(spot, glow * .65));
-      float da = body * clamp(.2 + rim * .5 + spot + glow * .35, 0., 1.);
-      colour = drop * da + colour * (1. - da); alpha = da + alpha * (1. - da);
+  if (ready < .5) { gl_FragColor = vec4(0.); return; }
+  vec2 px = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y), d = px - from, uv = .5 + d / span;
+  float n = noise(px / size.y * 9.) * .65 + noise(px / size.y * 21.) * .35;
+  // What stands in front of the outflow: the logo itself, the hand on it, and the person.
+  float before = 0.;
+  if (front > 0.) {
+    vec2 b = d / button; float r = length(b);
+    before = 1. - smoothstep(.285, .315, r);
+    if (matte > .5 && max(abs(b.x), abs(b.y)) < .62) before = max(before, texture2D(hand, .5 + b / 1.25).r);
+    vec2 on = (px - stand.xy) / stand.zw;
+    if (stand.z > 0. && on.x > 0. && on.x < 1. && on.y > 0. && on.y < 1. && (matte < .5 || r > .5)) {
+      float full = max(excess(texture2D(person, vec2(.015, .02)).rgb), .15);
+      before = max(before, smoothstep(.25, .8, 1. - clamp(excess(texture2D(person, on).rgb) / (full * .9), 0., 1.)) * (on.x > .87 && on.y > .78 ? 0. : 1.));
     }
+    before *= 1. - smoothstep(0., .55, at - 3.3 + (n - .5) * .7);
   }
-  if (ready > 0. && smoke > 0.) {
-    vec2 uv = .5 + d / span;
-    float thick = texture2D(film, uv).r;
-    // Light from the upper left gives every fold of the cloud a bright and a shaded side.
-    float fold = texture2D(film, uv + vec2(.006, .010)).r - texture2D(film, uv - vec2(.006, .010)).r
-      + .7 * (texture2D(film, uv + vec2(.016, .026)).r - texture2D(film, uv - vec2(.016, .026)).r);
-    float a = smoothstep(.055, .6, thick) * smoke;
-    vec3 dark = mix(vec3(.70, .675, .62), vec3(.66, .50, .24), gold), lit = mix(vec3(1., .998, .985), vec3(1., .93, .74), gold);
-    vec3 c = mix(dark, lit, clamp(smoothstep(.1, .98, thick) * 1.02 - fold * .95 * smoothstep(.15, .5, thick), 0., 1.));
-    colour = c * a + colour * (1. - a); alpha = a + alpha * (1. - a);
+  float open = 1. - before;
+  vec3 colour = vec3(0.); float alpha = 0.;
+  if (smoke > 0.) {
+    float a = texture2D(film, low(uv, 0.)).r, light = texture2D(film, low(uv, 1.)).r;
+    // A soft shadow on the wall lifts pale smoke off a pale wall.
+    vec2 off = vec2(.008, .015) ; float under = 0.;
+    under += texture2D(film, low(uv - off, 0.)).r + texture2D(film, low(uv - off * 1.9, 0.)).r;
+    under += texture2D(film, low(uv - off * vec2(2., .6), 0.)).r + texture2D(film, low(uv - off * vec2(.3, 1.6), 0.)).r;
+    // The thin first wisps are drawn firmer than the cloud, or they are lost on the pale wall.
+    float early = 1. - smoothstep(2.9, 3.15, at);
+    a = mix(smoothstep(.015, 1., a), 1. - pow(1. - smoothstep(.02, 1., a), 2.3), early) * min(smoke, 1.);
+    light = mix(light, smoothstep(.5, 1., light), early);
+    float shade = min(under * .25 * mix(.20, .52, early), .34) * open;
+    vec3 dark = mix(mix(vec3(.85, .835, .81), vec3(.79, .785, .78), early), vec3(.72, .57, .32), gold), lit = mix(vec3(1.), vec3(1., .94, .76), gold);
+    vec3 c = mix(dark, lit, smoothstep(.12, .97, light)); a *= open;
+    colour = vec3(.22, .19, .14) * shade * (1. - a) + c * a; alpha = a + shade * (1. - a);
+  }
+  if (water > 0. && uv.x > 0. && uv.x < 1. && uv.y > 0. && uv.y < 1.) {
+    float w = texture2D(film, vec2(uv.x, clamp(uv.y, .002, .997) * 2. / 3.)).r * 2. - .996;
+    float shine = smoothstep(.05, .95, w), body = clamp((-w - .03) * .95, 0., .8);
+    float k = min(water, 1.3) * open * (1. - smoothstep(4.9, 6.2, at) * .85);
+    float b = min(body * k, 1.), h = min(shine * k * 1.15, 1.);
+    colour = colour * (1. - b) + vec3(.36, .55, .68) * b; alpha = b + alpha * (1. - b);
+    colour = colour * (1. - h) + vec3(1.) * h; alpha = h + alpha * (1. - h);
   }
   gl_FragColor = vec4(colour, alpha); }`;
 
-const NAMES = ['size', 'from', 'span', 's', 'dpr', 'ready', 'smoke', 'water', 'gold', 'reach'] as const;
-/** The smoke film: length in seconds at normal speed. */
-const FILM_SECONDS = 6.8;
+const NAMES = ['film', 'person', 'hand', 'size', 'from', 'span', 'stand', 'key', 'at', 'ready', 'smoke', 'water', 'gold', 'button', 'front', 'matte'] as const;
+/** In the film the slow start lasts this long; then everything bursts out. */
+const BURST_AT = 3;
+const FILM_SECONDS = 8.45;
 
 /** Smoke and water that burst out of the buzzer, over everything, and clear away by themselves. */
-const SmokeBurst = forwardRef<HTMLVideoElement, Props>(({ options, from, muted, phone, onOver }, ref) => {
+const SmokeBurst = forwardRef<HTMLVideoElement, Props>(({ options, from, muted, phone, person, background, onBurst, onOver }, ref) => {
   const layer = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const film = useRef<HTMLVideoElement>(null);
   const over = useRef(onOver);
   over.current = onOver;
+  const burst = useRef(onBurst);
+  burst.current = onBurst;
+  const who = useRef(person);
+  who.current = person;
   const fire = useRef<((spot: Spot) => () => void) | null>(null);
   useImperativeHandle(ref, () => film.current as HTMLVideoElement);
 
@@ -102,9 +114,25 @@ const SmokeBurst = forwardRef<HTMLVideoElement, Props>(({ options, from, muted, 
     const position = gl.getAttribLocation(program, 'p');
     gl.enableVertexAttribArray(position);
     gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    ([[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]] as const)
-      .forEach(([name, value]) => gl.texParameteri(gl.TEXTURE_2D, name, value));
+    const texture = (unit: number) => {
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      ([[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]] as const)
+        .forEach(([name, value]) => gl.texParameteri(gl.TEXTURE_2D, name, value));
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 1, 1, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, new Uint8Array([0]));
+    };
+    [0, 1, 2].forEach(texture);
+    // The hand resting on the button in the site's own film. A film of your own has the bare hand on green.
+    let matte = 0;
+    if (!options.clipUrl) {
+      const hand = new Image();
+      hand.onload = () => {
+        gl.activeTexture(gl.TEXTURE2);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gl.LUMINANCE, gl.UNSIGNED_BYTE, hand);
+        matte = 1;
+      };
+      hand.src = '/avatar/press-hand.webp';
+    }
     const at = Object.fromEntries(NAMES.map((name) => [name, gl.getUniformLocation(program, name)])) as Record<(typeof NAMES)[number], WebGLUniformLocation>;
 
     fire.current = (spot) => {
@@ -119,43 +147,80 @@ const SmokeBurst = forwardRef<HTMLVideoElement, Props>(({ options, from, muted, 
       const source = film.current;
       const shape = source?.videoWidth ? source.videoWidth / source.videoHeight : 16 / 9;
       const tall = Math.max(2 * high, (2 * wide) / shape) * 1.04;
+      gl.uniform1i(at.film, 0);
+      gl.uniform1i(at.person, 1);
+      gl.uniform1i(at.hand, 2);
       gl.uniform2f(at.size, surface.width, surface.height);
       gl.uniform2f(at.from, spot.x * dpr, spot.y * dpr);
       gl.uniform2f(at.span, tall * shape * dpr, tall * dpr);
-      gl.uniform1f(at.dpr, dpr);
-      gl.uniform1f(at.reach, Math.hypot(wide, high) * dpr);
-      gl.uniform1f(at.smoke, options.smokeStrength / 100);
-      gl.uniform1f(at.water, options.water ? options.waterStrength / 100 : 0);
+      gl.uniform1f(at.button, spot.size * dpr);
+      gl.uniform1f(at.smoke, options.smoke ? options.smokeStrength / 90 : 0);
+      gl.uniform1f(at.water, options.water ? options.waterStrength / 70 : 0);
       gl.uniform1f(at.gold, options.smokeTone === 'gold' ? 1 : 0);
-      if (source) source.playbackRate = options.smokeSpeed;
+      gl.uniform3f(at.key, 0, background === 'blue' ? 0 : 1, background === 'blue' ? 1 : 0);
+      const man = background === 'none' ? null : who.current();
+      const place = man?.parentElement?.getBoundingClientRect();
+      if (place) gl.uniform4f(at.stand, (place.left - box.left) * dpr, (place.top - box.top) * dpr, place.width * dpr, place.height * dpr);
+      else gl.uniform4f(at.stand, 0, 0, 0, 0);
+
+      const slow = options.buildSeconds;
+      const fast = options.smokeSpeed / 1.25;
+      if (source) {
+        source.currentTime = slow ? 0 : BURST_AT;
+        source.playbackRate = slow ? Math.min(4, Math.max(0.4, BURST_AT / slow)) : fast;
+      }
       source?.play().catch(() => {
         source.muted = true;
         source.play().catch(() => undefined);
       });
       const began = performance.now();
-      const lasts = options.smoke ? FILM_SECONDS / options.smokeSpeed + 0.4 : 3.6;
+      const lasts = slow + (FILM_SECONDS - BURST_AT) / fast + 0.8;
       let shown = -1;
+      let seen = -1;
+      let blown = false;
       let frame = 0;
       const stop = () => {
         cancelAnimationFrame(frame);
         source?.pause();
         gl.clear(gl.COLOR_BUFFER_BIT);
       };
+      const blow = () => {
+        if (blown) return;
+        blown = true;
+        if (source) source.playbackRate = fast;
+        burst.current();
+      };
       const draw = () => {
         const seconds = (performance.now() - began) / 1000;
-        if (seconds > lasts) {
+        const now = source?.currentTime ?? 0;
+        // The film sets the moment; the clock only steps in when the film does not run.
+        if (now >= BURST_AT - 0.03 || seconds > slow + 1) blow();
+        if (seconds > lasts || source?.ended) {
           stop();
           over.current();
           return;
         }
         frame = requestAnimationFrame(draw);
-        const ready = !!source && source.readyState >= 2 && !source.ended;
-        if (ready && source.currentTime !== shown) {
-          shown = source.currentTime;
-          gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gl.LUMINANCE, gl.UNSIGNED_BYTE, source);
+        const ready = !!source && source.readyState >= 2;
+        const covered = now > 4.4;
+        try {
+          if (ready && now !== shown) {
+            shown = now;
+            gl.activeTexture(gl.TEXTURE0);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gl.LUMINANCE, gl.UNSIGNED_BYTE, source);
+          } else if (ready) return;
+          if (man && !covered && man.readyState >= 2 && man.currentTime !== seen) {
+            seen = man.currentTime;
+            gl.activeTexture(gl.TEXTURE1);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, man);
+          }
+        } catch {
+          gl.uniform4f(at.stand, 0, 0, 0, 0);
         }
+        gl.uniform1f(at.matte, matte);
+        gl.uniform1f(at.front, covered ? 0 : 1);
         gl.uniform1f(at.ready, ready ? 1 : 0);
-        gl.uniform1f(at.s, seconds);
+        gl.uniform1f(at.at, now);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       };
       draw();
@@ -171,13 +236,16 @@ const SmokeBurst = forwardRef<HTMLVideoElement, Props>(({ options, from, muted, 
   useEffect(() => {
     if (!from) return undefined;
     const stop = fire.current?.(from);
-    if (!stop) over.current();
+    if (!stop) {
+      burst.current();
+      over.current();
+    }
     return stop;
   }, [from]);
 
   return (
     <div ref={layer} className="avatar-burst" aria-hidden="true">
-      {options.smoke && <video ref={film} src={phone ? '/avatar/smoke-phone.mp4' : '/avatar/smoke.mp4'} muted={muted} playsInline preload="auto" />}
+      <video ref={film} src={phone ? '/avatar/smoke-phone.mp4' : '/avatar/smoke.mp4'} muted={muted} playsInline preload="auto" />
       <canvas ref={canvas} />
     </div>
   );

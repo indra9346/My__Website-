@@ -60,6 +60,8 @@ export type EndingOptions = {
   buzzerX: number;
   buzzerY: number;
   buzzerImage: string;
+  /** Seconds of slow, small outflow before the button gives way and everything bursts out. */
+  buildSeconds: number;
   smoke: boolean;
   smokeStrength: number;
   smokeSpeed: number;
@@ -155,6 +157,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
       buzzerY: 33.4,
       buzzerImage: '',
       smoke: true,
+      buildSeconds: 3,
       smokeStrength: 90,
       smokeSpeed: 1.25,
       smokeTone: 'white',
@@ -240,6 +243,7 @@ const readEnding = (raw: unknown): EndingOptions => {
     buzzerX: number(source.buzzerX, base.buzzerX, 0, 100),
     buzzerY: number(source.buzzerY, base.buzzerY, 0, 100),
     buzzerImage: safeMedia(source.buzzerImage),
+    buildSeconds: number(source.buildSeconds, base.buildSeconds, 0, 6),
     smoke: bool(source.smoke, base.smoke),
     smokeStrength: number(source.smokeStrength, base.smokeStrength, 20, 100),
     smokeSpeed: number(source.smokeSpeed, base.smokeSpeed, 0.7, 2),
