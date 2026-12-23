@@ -1,7 +1,25 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type { AvatarOptions } from '@/lib/siteSettings';
 
-type Props = { src: string; background: AvatarOptions['clipBackground']; visible: boolean; muted: boolean };
+type Props = {
+  src: string;
+  background: AvatarOptions['clipBackground'];
+  visible: boolean;
+  muted: boolean;
+  /** The person walks in from the right edge or out past the left edge during this clip. */
+  walk?: 'in' | 'out';
+};
+
+const smooth = (value: number) => {
+  const t = Math.min(Math.max(value, 0), 1);
+  return t * t * (3 - 2 * t);
+};
+/** On a screen wider than the clip: how far to its side the clip stands, from -1 (left edge) to 1 (right edge). */
+const sideAt = (walk: Props['walk'], progress: number) => {
+  if (walk === 'in') return 1 - smooth(progress / 0.62);
+  if (walk === 'out') return -smooth((progress - 0.42) / 0.56);
+  return 0;
+};
 
 const KEY = { green: [0, 1, 0], blue: [0, 0, 1] } as const;
 const VERTEX = 'attribute vec2 p; varying vec2 uv; void main(){ uv = vec2(p.x*.5+.5, .5-p.y*.5); gl_Position = vec4(p,0.,1.); }';
@@ -20,9 +38,10 @@ void main(){ vec3 c = texture2D(t, uv).rgb;
   gl_FragColor = vec4(min(person, vec3(alpha)), alpha); }`;
 
 /** A talking clip whose green or blue background is removed while it plays. */
-const LiveClip = forwardRef<HTMLVideoElement, Props>(({ src, background, visible, muted }, ref) => {
+const LiveClip = forwardRef<HTMLVideoElement, Props>(({ src, background, visible, muted, walk }, ref) => {
   const video = useRef<HTMLVideoElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const [plain, setPlain] = useState(background === 'none');
   useImperativeHandle(ref, () => video.current as HTMLVideoElement);
 
@@ -59,9 +78,12 @@ const LiveClip = forwardRef<HTMLVideoElement, Props>(({ src, background, visible
       .forEach(([name, value]) => gl.texParameteri(gl.TEXTURE_2D, name, value));
 
     let frame = 0;
+    let drawnAt = -1;
     const draw = () => {
       frame = requestAnimationFrame(draw);
-      if (source.readyState < 2) return;
+      // A picture that has not changed is not drawn again: the clip runs smoother.
+      if (source.readyState < 2 || source.currentTime === drawnAt) return;
+      drawnAt = source.currentTime;
       if (surface.width !== source.videoWidth || surface.height !== source.videoHeight) {
         surface.width = source.videoWidth;
         surface.height = source.videoHeight;
@@ -80,10 +102,37 @@ const LiveClip = forwardRef<HTMLVideoElement, Props>(({ src, background, visible
     return () => cancelAnimationFrame(frame);
   }, [src, background]);
 
+  // Keep the walk in step with the clip itself, so a slow connection cannot pull them apart.
+  useEffect(() => {
+    const source = video.current;
+    const frameBox = box.current;
+    if (!source || !frameBox) return undefined;
+    let frame = 0;
+    let placedAt = '';
+    const place = () => {
+      if (walk) frame = requestAnimationFrame(place);
+      const now = `${source.currentTime} ${window.innerWidth} ${window.innerHeight} ${source.videoWidth}`;
+      if (now === placedAt) return;
+      placedAt = now;
+      const room = Math.max(0, ((frameBox.parentElement?.clientWidth ?? 0) - frameBox.offsetWidth) / 2);
+      const progress = source.duration ? source.currentTime / source.duration : 0;
+      frameBox.style.transform = `translateX(calc(-50% + ${(room * sideAt(walk, progress)).toFixed(1)}px))`;
+    };
+    place();
+    return () => cancelAnimationFrame(frame);
+  }, [walk]);
+
+  const readShape = () => {
+    const source = video.current;
+    if (source?.videoWidth) box.current?.style.setProperty('--clip-shape', String(source.videoWidth / source.videoHeight));
+  };
+
   return (
     <div className="avatar-live" data-visible={visible}>
-      <video ref={video} src={src} crossOrigin={background === 'none' ? undefined : 'anonymous'} playsInline preload="auto" muted={muted} style={{ opacity: plain ? 1 : 0 }} />
+      <div ref={box} className="avatar-clip">
+      <video ref={video} src={src} crossOrigin={background === 'none' ? undefined : 'anonymous'} playsInline preload="auto" muted={muted} onLoadedMetadata={readShape} style={{ opacity: plain ? 1 : 0 }} />
       {background !== 'none' && <canvas ref={canvas} aria-hidden="true" style={{ opacity: plain ? 0 : 1 }} />}
+      </div>
     </div>
   );
 });

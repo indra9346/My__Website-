@@ -53,6 +53,11 @@ export type AvatarOptions = {
   exitSeconds: number;
   heightPercent: number;
   showCaptions: boolean;
+  /** Buttons on the stage. All off: the person has the screen to themselves. */
+  showMute: boolean;
+  showSkip: boolean;
+  /** Keep the resume buttons in the menu while the intro plays. */
+  showResume: boolean;
   showOnMobile: boolean;
 };
 
@@ -96,7 +101,10 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     enterSeconds: 1.8,
     exitSeconds: 1.5,
     heightPercent: 78,
-    showCaptions: true,
+    showCaptions: false,
+    showMute: false,
+    showSkip: false,
+    showResume: false,
     showOnMobile: true,
   },
 };
@@ -176,6 +184,9 @@ const readAvatar = (raw: unknown): AvatarOptions => {
     exitSeconds: number(source.exitSeconds, base.exitSeconds, 0.5, 5),
     heightPercent: number(source.heightPercent, base.heightPercent, 40, 95),
     showCaptions: bool(source.showCaptions, base.showCaptions),
+    showMute: bool(source.showMute, base.showMute),
+    showSkip: bool(source.showSkip, base.showSkip),
+    showResume: bool(source.showResume, base.showResume),
     showOnMobile: bool(source.showOnMobile, base.showOnMobile),
   };
 };

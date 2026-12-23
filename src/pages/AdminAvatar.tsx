@@ -95,7 +95,10 @@ const AdminAvatar = () => {
       <Panel title="Show on the site">
         <SwitchRow label="Avatar intro" checked={visibility.avatarIntro} disabled={!loaded || !ready || saveVisibility.isPending} onChange={(on) => saveVisibility.mutate({ ...visibility, avatarIntro: on })} />
         <SwitchRow label="Show on phones" checked={form.showOnMobile} onChange={(showOnMobile) => change({ showOnMobile })} />
-        <SwitchRow label="Captions" note="Captions always show while the sound is off, so nobody misses the words." checked={form.showCaptions} onChange={(showCaptions) => change({ showCaptions })} />
+        <SwitchRow label="Subtitles" checked={form.showCaptions} onChange={(showCaptions) => change({ showCaptions })} />
+        <SwitchRow label="Mute button" note="The intro starts with sound. If the browser blocks it, the first click, tap or key turns the voice on." checked={form.showMute} onChange={(showMute) => change({ showMute })} />
+        <SwitchRow label="Skip intro button" note="Scrolling down or pressing Esc always ends the intro." checked={form.showSkip} onChange={(showSkip) => change({ showSkip })} />
+        <SwitchRow label="Resume buttons during the intro" note="When off, View Resume and Download Resume come back as soon as the intro ends." checked={form.showResume} onChange={(showResume) => change({ showResume })} />
       </Panel>
 
       <div ref={previewBox} className="relative mb-6 aspect-[16/10] min-h-[26rem] w-full overflow-hidden rounded-xl border border-border bg-background">

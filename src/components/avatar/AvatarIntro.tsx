@@ -7,7 +7,7 @@ import { hasSpeech, readingMs, speak } from '@/lib/avatarVoice';
 import LiveClip from './LiveClip';
 import '@/styles/avatar.css';
 
-type Phase = 'idle' | 'enter' | 'talk' | 'exit';
+type Phase = 'idle' | 'load' | 'enter' | 'talk' | 'exit';
 
 type Props = {
   options: AvatarOptions;
@@ -30,6 +30,8 @@ const AvatarIntro = ({ options, playRequest, onFinish }: Props) => {
   const [phase, setPhase] = useState<Phase>('idle');
   const [index, setIndex] = useState(0);
   const [sound, setSound] = useState(false);
+  // Set when the visitor used the mute button, so a later click elsewhere does not undo it.
+  const mutedByVisitor = useRef(false);
   const [brokenClips, setBrokenClips] = useState<string[]>([]);
 
   const parts = useMemo(() => activeParts(options), [options]);
@@ -61,29 +63,16 @@ const AvatarIntro = ({ options, playRequest, onFinish }: Props) => {
       if (cancelled) return;
       setIndex(0);
       setBrokenClips([]);
+      mutedByVisitor.current = false;
       setSound(mayPlaySound());
       setPhase('enter');
     };
     if (parts[0].videoUrl) {
-      // Wait until the first clip can run. Some phones only load on play, so do not wait forever.
-      const ahead = document.createElement('video');
-      let started = false;
-      const start = () => {
-        if (started) return;
-        started = true;
-        begin();
-      };
-      const timer = window.setTimeout(start, 12000);
-      ahead.muted = true;
-      ahead.preload = 'auto';
-      if (options.clipBackground !== 'none') ahead.crossOrigin = 'anonymous';
-      ahead.oncanplaythrough = start;
-      ahead.onerror = start;
-      ahead.src = parts[0].videoUrl;
-      return () => {
-        cancelled = true;
-        window.clearTimeout(timer);
-      };
+      // The clips load on an invisible stage first; see the 'load' effect below.
+      setIndex(0);
+      setBrokenClips([]);
+      setPhase('load');
+      return undefined;
     }
     const image = new Image();
     image.onload = begin;
@@ -97,6 +86,42 @@ const AvatarIntro = ({ options, playRequest, onFinish }: Props) => {
     // A new request is the only thing that starts the intro; editing options must not restart it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playRequest]);
+
+  // The stage opens only when the first two clips can run, so nobody ever sees it empty. If they
+  // do not arrive in time, or the visitor has scrolled on, the page simply stays as it is.
+  useEffect(() => {
+    if (phase !== 'load') return undefined;
+    const videos = parts.slice(0, 2).map((item) => clipRefs.current[item.id]).filter((video): video is HTMLVideoElement => !!video);
+    const check = () => {
+      if (!videos.every((video) => video.error || video.readyState >= 3)) return;
+      videos.forEach((video) => video.pause());
+      const box = stageRef.current?.getBoundingClientRect();
+      if (document.hidden || !box || box.bottom < box.height * 0.6 || box.top > window.innerHeight * 0.6) {
+        close();
+        return;
+      }
+      mutedByVisitor.current = false;
+      setBrokenClips(videos.filter((video) => video.error).map((video) => video.getAttribute('src') ?? ''));
+      // Always try with sound first; if the browser refuses, the clip carries on muted.
+      setSound(true);
+      setPhase('enter');
+    };
+    const kinds = ['canplay', 'error'];
+    videos.forEach((video) => kinds.forEach((kind) => video.addEventListener(kind, check)));
+    // Some phones load a clip only once it is played.
+    const nudge = window.setTimeout(() => videos.forEach((video) => {
+      if (video.readyState >= 3) return;
+      video.muted = true;
+      video.play().catch(() => undefined);
+    }), 3000);
+    const giveUp = window.setTimeout(close, 45000);
+    check();
+    return () => {
+      window.clearTimeout(nudge);
+      window.clearTimeout(giveUp);
+      videos.forEach((video) => kinds.forEach((kind) => video.removeEventListener(kind, check)));
+    };
+  }, [phase, parts, close]);
 
   // Movement phases. Timers, not animation callbacks, so a background tab cannot leave it stuck.
   const enterMs = (clip ? 0.35 : reducedMotion ? 0.4 : options.enterSeconds) * 1000;
@@ -128,11 +153,14 @@ const AvatarIntro = ({ options, playRequest, onFinish }: Props) => {
       video.muted = !sound;
       video.volume = options.voice.volume;
       const failed = () => setBrokenClips((list) => [...list, clip]);
+      // Only a clip that stands still for a long time is given up; a short wait is just a slow line.
       let lastTime = -1;
+      let still = 0;
       const watch = window.setInterval(() => {
-        if (!video.ended && video.currentTime === lastTime) failed();
+        still = !video.ended && video.currentTime === lastTime ? still + 1 : 0;
         lastTime = video.currentTime;
-      }, 8000);
+        if (still >= 6) failed();
+      }, 2500);
       // Subtitles change sentence by sentence, in step with the clip.
       const lines = sentencesOf(part.text);
       const total = lines.join(' ').length || 1;
@@ -187,8 +215,40 @@ const AvatarIntro = ({ options, playRequest, onFinish }: Props) => {
     };
   }, [phase, part, clip, sound, next, options.voice, options.allowPicture]);
 
+  // The browser refused sound: the first click, tap or key anywhere turns the voice on, and a talk
+  // that has already begun starts again, so the visitor hears all of it.
+  useEffect(() => {
+    if (phase === 'idle' || phase === 'load' || sound) return undefined;
+    const wake = (event: Event) => {
+      if (mutedByVisitor.current || (event as KeyboardEvent).key === 'Escape') return;
+      if (event.target instanceof Element && event.target.closest('.avatar-panel')) return;
+      Object.entries(clipRefs.current).forEach(([id, video]) => {
+        if (!video) return;
+        // Phones unlock the sound of each clip only inside the tap itself.
+        video.muted = false;
+        const now = id === part?.id;
+        if (now && part.text.trim()) video.currentTime = 0;
+        video.play().catch(() => undefined);
+        if (!now) video.pause();
+      });
+      setSound(true);
+    };
+    const kinds = ['click', 'touchend', 'keydown'];
+    kinds.forEach((kind) => document.addEventListener(kind, wake, true));
+    return () => kinds.forEach((kind) => document.removeEventListener(kind, wake, true));
+  }, [phase, sound, part]);
+
+  const hideResume = phase !== 'idle' && phase !== 'load' && !options.showResume;
+  useEffect(() => {
+    if (!hideResume) return undefined;
+    document.documentElement.dataset.introResume = 'hidden';
+    return () => {
+      delete document.documentElement.dataset.introResume;
+    };
+  }, [hideResume]);
+
   // The moving background rests while the intro plays, so the clip gets the graphics card to itself.
-  const playing = phase !== 'idle';
+  const playing = phase !== 'idle' && phase !== 'load';
   useEffect(() => {
     if (!playing) return undefined;
     window.dispatchEvent(new CustomEvent('avatar-intro', { detail: true }));
@@ -199,7 +259,7 @@ const AvatarIntro = ({ options, playRequest, onFinish }: Props) => {
 
   // Leaving the hero or the tab ends the intro: no voice from something out of sight.
   useEffect(() => {
-    if (phase === 'idle' || !stageRef.current) return undefined;
+    if (phase === 'idle' || phase === 'load' || !stageRef.current) return undefined;
     const observer = new IntersectionObserver(([entry]) => !entry.isIntersecting && close(), { threshold: 0.2 });
     observer.observe(stageRef.current);
     const onHide = () => document.hidden && close();
@@ -221,7 +281,8 @@ const AvatarIntro = ({ options, playRequest, onFinish }: Props) => {
     stay: { x: '0vw', scale: 1, opacity: 1, filter: 'blur(0px)', transition: { duration: enterMs / 1000, ease: [0.16, 1, 0.3, 1] as const } },
     gone: { ...(away ?? { x: '-110vw', scale: 1.06, filter: 'blur(5px)' }), transition: { duration: exitMs / 1000, ease: [0.7, 0, 0.84, 0] as const } },
   };
-  const showText = (options.showCaptions || !sound) && !!part?.text.trim();
+  const showText = !!part?.text.trim();
+  const hasButtons = options.showMute || options.showSkip;
 
   return (
     <AnimatePresence>
@@ -233,9 +294,11 @@ const AvatarIntro = ({ options, playRequest, onFinish }: Props) => {
           role="region"
           aria-label="Introduction"
           initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
+          animate={{ opacity: phase === 'load' ? 0 : 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.45 }}
+          data-loading={phase === 'load'}
+          aria-hidden={phase === 'load'}
         >
           {parts.map((item, position) => {
             // This clip and the next one are kept ready, so one runs straight into the other.
@@ -249,17 +312,21 @@ const AvatarIntro = ({ options, playRequest, onFinish }: Props) => {
                 background={options.clipBackground}
                 visible={position === index}
                 muted={!sound}
+                walk={item.text.trim() || parts.length < 2 ? undefined : position === 0 ? 'in' : position === parts.length - 1 ? 'out' : undefined}
               />
             );
           })}
-          {!clip && (options.allowPicture || !part?.videoUrl) && (
+          {!clip && phase !== 'load' && (options.allowPicture || !part?.videoUrl) && (
             <motion.div className="avatar-figure" style={{ height: `${options.heightPercent}%` }} variants={figure} initial="start" animate={phase === 'exit' ? 'gone' : 'stay'}>
               <img src={look.image} alt={look.name} draggable={false} />
               <span className="avatar-shadow" aria-hidden="true" />
             </motion.div>
           )}
 
-          <div className="avatar-panel" data-quiet={!!clip && !part?.text.trim()} data-side={index > 0 && !part?.text.trim() ? 'right' : 'left'}>
+          {phase !== 'load' && (options.showCaptions || hasButtons) && (
+          <div className="avatar-panel" data-plain={!options.showCaptions} data-quiet={!!clip && !part?.text.trim()} data-side={index > 0 && !part?.text.trim() ? 'right' : 'left'}>
+            {options.showCaptions && (
+            <>
             <div className="avatar-lines" aria-live="polite">
               <AnimatePresence mode="wait">
                 {phase === 'talk' && part && (
@@ -275,17 +342,26 @@ const AvatarIntro = ({ options, playRequest, onFinish }: Props) => {
                 <span key={item.id} data-state={position < index || phase === 'exit' ? 'done' : position === index && phase === 'talk' ? 'now' : 'next'} />
               ))}
             </div>
+            </>
+            )}
+            {hasButtons && (
             <div className="avatar-controls">
-              <button type="button" onClick={() => setSound((on) => !on)} aria-pressed={sound} className="avatar-button avatar-button-main">
+              {options.showMute && (
+              <button type="button" onClick={() => { mutedByVisitor.current = sound; setSound(!sound); }} aria-pressed={sound} className="avatar-button avatar-button-main">
                 {sound ? <Volume2 size={17} aria-hidden="true" /> : <VolumeX size={17} aria-hidden="true" />}
                 {sound ? 'Mute' : 'Turn on sound'}
               </button>
+              )}
+              {options.showSkip && (
               <button type="button" onClick={leave} className="avatar-button">
                 <SkipForward size={16} aria-hidden="true" />
                 Skip intro
               </button>
+              )}
             </div>
+            )}
           </div>
+          )}
         </motion.div>
       )}
     </AnimatePresence>

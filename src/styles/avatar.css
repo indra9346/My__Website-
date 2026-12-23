@@ -4,6 +4,7 @@
   --stage-ink: #f4f7ff;
   --stage-soft: #b9d2ff;
   --stage-line: rgb(3 233 244 / 0.45);
+  --stage-top: 0.5rem;
   position: absolute;
   inset: 0 0 auto 0;
   height: 100vh;
@@ -12,15 +13,17 @@
   z-index: 30;
   overflow: hidden;
   container-type: size;
-  background: linear-gradient(180deg, hsl(var(--stage) / 0.9), hsl(var(--stage) / 0.96));
-  backdrop-filter: blur(14px);
+  background: linear-gradient(180deg, hsl(var(--stage) / 0.985), hsl(var(--stage) / 0.995));
 }
+.avatar-stage[data-loading='true'] { pointer-events: none; }
 [data-theme='light-gold'] .avatar-stage {
   --stage: 46 62% 94%;
   --stage-ink: #2a2417;
   --stage-soft: #7b590f;
   --stage-line: rgb(178 134 38 / 0.55);
 }
+/* on the site the menu lies over the top of the stage: the person always stays below it */
+.hero .avatar-stage { --stage-top: 4.75rem; }
 .avatar-figure {
   position: absolute;
   left: 68%;
@@ -53,9 +56,17 @@
 /* live clips: the person walks across the whole stage and the words become subtitles */
 .avatar-live { position: absolute; inset: 0; visibility: hidden; }
 .avatar-live[data-visible='true'] { visibility: visible; }
-.avatar-live :is(video, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
+/* the whole clip always fits between the menu and the foot of the stage, so nobody loses their head */
+.avatar-live { --stage-foot: 0rem; }
+:root[data-intro-resume='hidden'] .nav-resume { visibility: hidden; }
+.avatar-clip {
+  --clip-h: calc(100cqh - var(--stage-top) - var(--stage-foot));
+  position: absolute; top: var(--stage-top); left: 50%; height: var(--clip-h);
+  width: calc(var(--clip-h) * var(--clip-shape, 1.7778)); transform: translateX(-50%);
+}
+.avatar-clip :is(video, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; }
 .avatar-stage[data-live='true'] .avatar-panel {
-  left: max(1.5rem, 5cqw); top: auto; bottom: 1.6rem; width: min(27rem, 33cqw); transform: none; z-index: 2;
+  left: max(1.5rem, 5cqw); top: auto; bottom: 1.6rem; width: min(27rem, calc(49cqw - 17cqh - max(1.5rem, 5cqw))); transform: none; z-index: 2;
   padding: 0.9rem 1.3rem 1rem; border-radius: 18px; border: 1px solid var(--stage-line); background: hsl(var(--stage) / 0.9);
 }
 .avatar-stage[data-live='true'] .avatar-lines { min-height: 5.4rem; align-items: flex-start; }
@@ -70,10 +81,22 @@
 .avatar-stage[data-live='true'] .avatar-panel[data-side='right'] { left: auto; right: max(1.5rem, 5cqw); }
 .avatar-panel[data-side='right'] .avatar-controls { justify-content: flex-end; }
 
-/* narrow stage: the person stands above, the words sit on a card below */
-@container (max-width: 760px) {
+/* phone held sideways: only the words and the buttons, close to the edge */
+@container (max-height: 520px) and (min-aspect-ratio: 11/10) {
+  .avatar-stage[data-live='true'] .avatar-panel { left: 1rem; bottom: 0.8rem; width: min(24rem, calc(48cqw - 17cqh - 1rem)); padding: 0.7rem 0.9rem; }
+  .avatar-stage[data-live='true'] .avatar-panel[data-side='right'] { left: auto; right: 1rem; }
+  .avatar-stage[data-live='true'] :is(.avatar-label, .avatar-progress) { display: none; }
+  .avatar-stage[data-live='true'] .avatar-lines { min-height: 4.4rem; margin-bottom: 0.6rem; }
+  .avatar-stage[data-live='true'] .avatar-text { font-size: 0.95rem; }
+  .avatar-stage[data-live='true'] .avatar-button { padding-inline: 0.8rem; font-size: 0.8rem; }
+}
+
+/* upright stage (phones, tablets held upright): the person stands above, the words sit on a card below */
+@container (max-aspect-ratio: 11/10) {
+  .avatar-live { --stage-foot: 13rem; }
+  .avatar-stage:not(:has(.avatar-lines)) .avatar-live { --stage-foot: 4.5rem; }
+  .avatar-stage:not(:has(.avatar-panel)) .avatar-live { --stage-foot: 0.75rem; }
   .avatar-stage[data-live='true'] .avatar-panel[data-side] { left: 1rem; right: 1rem; bottom: 1rem; width: auto; }
-  .avatar-live :is(video, canvas) { height: 84%; }
   .avatar-figure { left: 50%; bottom: 27%; max-height: 62%; }
   .avatar-panel {
     left: 1rem; right: 1rem; top: auto; bottom: 1rem; width: auto; transform: none; z-index: 2;
@@ -85,3 +108,6 @@
   .avatar-progress { margin: 0.7rem 0 0.8rem; }
   .avatar-button { padding-inline: 0.95rem; font-size: 0.85rem; }
 }
+
+/* no subtitles: only the buttons that are switched on, without a card around them */
+.avatar-stage[data-live] .avatar-panel.avatar-panel[data-plain='true'] { border-color: transparent; background: none; padding-inline: 0; }

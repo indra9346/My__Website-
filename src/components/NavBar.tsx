@@ -155,7 +155,7 @@ const NavBar = () => {
           </motion.a>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center space-x-6">
+          <nav className="hidden xl:flex items-center space-x-6">
             {navItems.map((item) => {
               const sectionId = item.href.replace('#', '');
               const isActive = activeSection === sectionId;
@@ -183,7 +183,7 @@ const NavBar = () => {
                 href="/resume.pdf"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-4 py-2 rounded-md font-medium text-sm border border-neon-cyan text-neon-cyan hover:bg-neon-cyan hover:text-black transition-all"
+                className="nav-resume px-4 py-2 rounded-md font-medium text-sm border border-neon-cyan text-neon-cyan hover:bg-neon-cyan hover:text-black transition-all"
                 whileHover={{ scale: 1.05, boxShadow: '0 0 15px rgb(var(--neon-cyan)/0.4)' }}
                 whileTap={{ scale: 0.95 }}
               >
@@ -192,7 +192,7 @@ const NavBar = () => {
               <motion.a
                 href="/resume.pdf"
                 download="K_S_Indra_Kumar_Resume.pdf"
-                className="px-4 py-2 rounded-md font-medium text-sm bg-neon-purple text-white hover:bg-neon-purple/80 transition-all"
+                className="nav-resume px-4 py-2 rounded-md font-medium text-sm bg-neon-purple text-white hover:bg-neon-purple/80 transition-all"
                 whileHover={{ scale: 1.05, boxShadow: '0 0 15px rgb(var(--neon-purple)/0.4)' }}
                 whileTap={{ scale: 0.95 }}
               >
@@ -236,7 +236,7 @@ const NavBar = () => {
             aria-label={isMobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={isMobileMenuOpen}
             aria-controls="mobile-navigation"
-            className={`md:hidden text-muted-foreground hover:text-foreground ${isMobileMenuOpen ? 'invisible' : ''}`}
+            className={`xl:hidden text-muted-foreground hover:text-foreground ${isMobileMenuOpen ? 'invisible' : ''}`}
             onClick={() => setIsMobileMenuOpen((open) => !open)}
           >
             {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
