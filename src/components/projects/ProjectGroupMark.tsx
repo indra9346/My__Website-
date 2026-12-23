@@ -1,5 +1,5 @@
 import { GitBranch, GraduationCap, Handshake, Star } from 'lucide-react';
-import swanDigitalLogo from '@/assets/swan-digital-logo.png';
+import swanDigitalLogo from '@/assets/swan-digital-logo.webp';
 import hostingBabaLogo from '@/assets/hosting-baba-logo.png';
 import { type ProjectGroupId } from '@/lib/projects';
 

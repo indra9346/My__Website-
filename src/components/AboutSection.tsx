@@ -2,7 +2,7 @@ import { Github, Linkedin, Cloud } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { motion, useInView } from 'framer-motion';
 import myPhoto from '../assets/myphoto.jpg';
-import swanDigitalLogo from '../assets/swan-digital-logo.png';
+import swanDigitalLogo from '../assets/swan-digital-logo.webp';
 import hostingBabaLogo from '../assets/hosting-baba-logo.png';
 import RobotAssistant from './RobotAssistant';
 import { useSiteSettings } from '@/context/SiteSettingsContext';

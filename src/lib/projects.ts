@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import swanDigitalLogo from '@/assets/swan-digital-logo.png';
+import swanDigitalLogo from '@/assets/swan-digital-logo.webp';
 import hostingBabaLogo from '@/assets/hosting-baba-logo.png';
 
 // Work done at the companies below; shown first, one block per company.
@@ -111,7 +111,7 @@ export const PROJECT_GROUPS: ProjectGroupDefinition[] = [
     id: 'favorites',
     anchor: 'projects-favorites',
     title: 'Favorites',
-    summary: 'Featured live projects, curated and ordered in Admin → Manage Projects.',
+    summary: 'My featured live projects.',
   },
   {
     id: 'hosting-baba',

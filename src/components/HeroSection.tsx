@@ -29,7 +29,7 @@ const CORE_STACK = ['React', 'TypeScript', 'Next.js', 'Java', 'PostgreSQL', 'Sup
 
 const rise = {
   hidden: { opacity: 0, y: 22 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] as const } },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.75, ease: [0.22, 1, 0.36, 1] as const } },
 };
 const stagger = { hidden: {}, visible: { transition: { staggerChildren: 0.08, delayChildren: 0.1 } } };
 
@@ -67,7 +67,7 @@ const TypedRole = () => {
 };
 
 // The photo leans a few degrees towards the pointer, like a card held in the hand.
-const HeroPhoto = () => {
+const HeroPhoto = ({ shown }: { shown: boolean }) => {
   const reducedMotion = useReducedMotion();
   const cardRef = useRef<HTMLDivElement>(null);
   const pointerX = useMotionValue(0.5);
@@ -94,9 +94,9 @@ const HeroPhoto = () => {
   return (
     <motion.figure
       className="hero-photo"
-      initial={{ opacity: 0, y: 26, scale: 0.97 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+      initial="hidden"
+      animate={shown ? 'visible' : 'hidden'}
+      variants={{ hidden: { opacity: 0, x: 56, scale: 0.94 }, visible: { opacity: 1, x: 0, scale: 1, transition: { duration: 0.95, delay: 0.25, ease: [0.22, 1, 0.36, 1] } } }}
     >
       <div className="hero-photo-float">
         <span className="hero-photo-glow" aria-hidden="true" />
@@ -121,7 +121,7 @@ const HeroPhoto = () => {
 
 // One card per group of projects. A tap travels to that group in the Projects
 // section. The counts come from the same data the section itself shows.
-const WorkCards = () => {
+const WorkCards = ({ shown }: { shown: boolean }) => {
   const { data: projects, isError } = useQuery({ queryKey: PROJECTS_QUERY_KEY, queryFn: fetchProjects });
   const groups = projects ? buildProjectGroups(projects) : null;
   const cards = groups ?? PROJECT_GROUPS;
@@ -134,7 +134,7 @@ const WorkCards = () => {
   };
 
   return (
-    <motion.nav className="hero-work" aria-label="Project groups" variants={stagger} initial="hidden" animate="visible">
+    <motion.nav className="hero-work" aria-label="Project groups" variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.09, delayChildren: 0.45 } } }} initial="hidden" animate={shown ? 'visible' : 'hidden'}>
       <motion.div className="hero-work-head" variants={rise}>
         <h2 className="hero-work-title">Explore my work</h2>
         <span className="hero-work-rule" aria-hidden="true" />
@@ -172,15 +172,17 @@ const HeroSection = () => {
   const { enterAIMode } = useAI();
   const { visibility, theme } = useSiteSettings();
   const intro = useHeroIntro();
+  // The page comes in piece by piece, once the person has walked off.
+  const shown = !intro.holding;
 
   return (
     <section id="home" className="hero">
       <HeroBackdrop />
-      {intro.available && <AvatarIntro options={intro.avatar} playRequest={intro.playRequest} />}
+      {intro.available && <AvatarIntro options={intro.avatar} playRequest={intro.playRequest} opening={intro.opening} mayStart={intro.mayStart} onFinish={intro.finish} />}
 
       <div className="hero-inner container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="hero-grid">
-          <motion.header className="hero-intro" variants={stagger} initial="hidden" animate="visible">
+          <motion.header className="hero-intro" variants={stagger} initial="hidden" animate={shown ? 'visible' : 'hidden'}>
             <motion.p className="hero-eyebrow" variants={rise}>
               <MapPin size={13} aria-hidden="true" />
               Bengaluru, India
@@ -215,11 +217,11 @@ const HeroSection = () => {
             </motion.p>
           </motion.header>
 
-          <HeroPhoto />
+          <HeroPhoto shown={shown} />
 
-          <WorkCards />
+          <WorkCards shown={shown} />
 
-          <motion.div className="hero-body" variants={stagger} initial="hidden" animate="visible">
+          <motion.div className="hero-body" variants={stagger} initial="hidden" animate={shown ? 'visible' : 'hidden'}>
             <motion.p className="hero-summary" variants={rise}>
               I design, build and ship complete web products: marketplaces, job portals, ERPs and AI-assisted tools, from the database to the
               deployed interface.

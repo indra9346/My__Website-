@@ -68,6 +68,8 @@ export type AvatarOptions = {
   /** Buttons on the stage. All off: the person has the screen to themselves. */
   showMute: boolean;
   showSkip: boolean;
+  /** "Tap to hear me", only while the browser is holding the sound back. */
+  showSoundHint: boolean;
   /** Keep the resume buttons in the menu while the intro plays. */
   showResume: boolean;
   showOnMobile: boolean;
@@ -114,14 +116,15 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     allowPicture: false,
     voice: { name: '', rate: 0.96, pitch: 0.95, volume: 1 },
     start: 'auto',
-    repeat: 'once',
-    delaySeconds: 1.2,
+    repeat: 'every',
+    delaySeconds: 0,
     enterSeconds: 1.8,
     exitSeconds: 1.5,
     heightPercent: 78,
     showCaptions: false,
     showMute: false,
     showSkip: false,
+    showSoundHint: true,
     showResume: false,
     showOnMobile: true,
   },
@@ -213,6 +216,7 @@ const readAvatar = (raw: unknown): AvatarOptions => {
     showCaptions: bool(source.showCaptions, base.showCaptions),
     showMute: bool(source.showMute, base.showMute),
     showSkip: bool(source.showSkip, base.showSkip),
+    showSoundHint: bool(source.showSoundHint, base.showSoundHint),
     showResume: bool(source.showResume, base.showResume),
     showOnMobile: bool(source.showOnMobile, base.showOnMobile),
   };

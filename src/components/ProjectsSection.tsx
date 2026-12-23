@@ -19,20 +19,22 @@ import { goToProjectGroup } from "@/lib/smoothScroll";
 import { ADS_QUERY_KEY, fetchAds, isAdLive } from "@/lib/projectAds";
 import { useSiteSettings } from "@/context/SiteSettingsContext";
 import ProjectAds from "./projects/ProjectAds";
+import ProjectPicture from "./projects/ProjectPicture";
+import ProjectDetails from "./projects/ProjectDetails";
 
 const ProjectCard = ({ project, index }: { project: Project; index: number }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: '-50px' });
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
-  const [expanded, setExpanded] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
   const { visibility } = useSiteSettings();
   const compact = visibility.compactCards;
   const { data: allAds } = useQuery({ queryKey: ADS_QUERY_KEY, queryFn: fetchAds, enabled: visibility.projectAds, staleTime: 60_000, retry: 1 });
   const ads = visibility.projectAds ? (allAds ?? []).filter((ad) => ad.project_id === project.id && isAdLive(ad)) : [];
   const description = project.Description ?? '';
-  const isLong = compact && (description.length > 60 || description.split('\n').length > 2);
+  const hasMore = compact && description.length > 0;
   const tags = project.Tags ?? [];
-  const shownTags = compact && !expanded ? tags.slice(0, 2) : tags;
+  const shownTags = compact ? tags.slice(0, 2) : tags;
   // Keep the two requested featured projects visually complete even if their
   // older Supabase rows have not received the matching image yet.
   const title = project.title?.toLowerCase() ?? '';
@@ -70,7 +72,7 @@ const ProjectCard = ({ project, index }: { project: Project; index: number }) =>
       initial={{ opacity: 0, y: 40 }}
       animate={isInView ? { opacity: 1, y: 0 } : {}}
       transition={{ duration: 0.6, delay: Math.min(index, 7) * 0.07, ease: 'easeOut' }}
-      className={`group h-full min-w-0 ${compact && expanded ? 'max-sm:col-span-2' : ''}`}
+      className="group h-full min-w-0"
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       style={{
@@ -84,12 +86,7 @@ const ProjectCard = ({ project, index }: { project: Project; index: number }) =>
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent z-10 opacity-70 group-hover:opacity-90 transition-opacity" />
           <div className="absolute inset-0 bg-gray-800 flex items-center justify-center text-4xl">
             {bannerImage ? (
-              <img
-                src={bannerImage}
-                alt={project.title || "Project"}
-                loading="lazy"
-                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-              />
+              <ProjectPicture src={bannerImage} alt={project.title || "Project"} />
             ) : (
               <Code size={48} className="text-neon-cyan" />
             )}
@@ -111,14 +108,14 @@ const ProjectCard = ({ project, index }: { project: Project; index: number }) =>
         </div>
         </div>
         <div className={compact ? 'mb-2' : 'mb-4'}>
-          <p className={`text-gray-300 whitespace-pre-line ${compact ? 'text-xs leading-relaxed' : 'text-sm'} ${isLong && !expanded ? 'line-clamp-2' : ''}`}>{project.Description}</p>
-          {isLong && (
-            <button type="button" onClick={() => setExpanded((open) => !open)} aria-expanded={expanded} className="mt-1 text-xs font-medium text-neon-cyan hover:underline">
-              {expanded ? 'Show less' : 'Read more'}
+          <p className={`text-gray-300 whitespace-pre-line ${compact ? 'text-xs leading-relaxed' : 'text-sm'} ${hasMore ? 'line-clamp-2' : ''}`}>{project.Description}</p>
+          {hasMore && (
+            <button type="button" onClick={() => setShowDetails(true)} aria-haspopup="dialog" aria-label={`Read more about ${project.title ?? 'this project'}`} className="relative mt-1 py-1 text-xs font-semibold text-neon-cyan underline-offset-4 before:absolute before:-inset-x-2 before:-inset-y-2 hover:underline">
+              Read more
             </button>
           )}
         </div>
-        <div className={`flex flex-wrap ${compact ? `gap-1 mb-2 ${expanded ? '' : 'max-sm:hidden'}` : 'gap-2 mb-4'}`}>
+        <div className={`flex flex-wrap ${compact ? 'gap-1 mb-2 max-sm:hidden' : 'gap-2 mb-4'}`}>
           {shownTags.map((tag, index) => (
             <span key={index} className={`font-mono rounded-full bg-neon-blue/20 text-neon-blue ${compact ? 'text-[0.6875rem] px-2 py-0.5' : 'text-xs px-2 py-1'}`}>{tag}</span>
           ))}
@@ -164,6 +161,15 @@ const ProjectCard = ({ project, index }: { project: Project; index: number }) =>
           </a>
         )}
       </div>
+      <ProjectDetails
+        project={project}
+        image={bannerImage}
+        liveUrl={liveUrl}
+        liveHost={liveHost}
+        open={showDetails}
+        onOpenChange={setShowDetails}
+        ads={ads.length > 0 && <div className="mt-4"><ProjectAds ads={ads} projectTitle={project.title ?? 'this project'} /></div>}
+      />
     </motion.div>
   );
 };

@@ -13,7 +13,7 @@
   z-index: 30;
   overflow: hidden;
   container-type: size;
-  background: linear-gradient(180deg, hsl(var(--stage) / 0.985), hsl(var(--stage) / 0.995));
+  background: linear-gradient(180deg, hsl(var(--stage)), hsl(var(--stage)));
 }
 .avatar-stage[data-loading='true'] { pointer-events: none; }
 [data-theme='light-gold'] .avatar-stage {
@@ -61,8 +61,10 @@
 :root[data-intro-resume='hidden'] .nav-resume { visibility: hidden; }
 .avatar-clip {
   --clip-h: calc(100cqh - var(--stage-top) - var(--stage-foot));
-  position: absolute; top: var(--stage-top); left: 50%; height: var(--clip-h);
-  width: calc(var(--clip-h) * var(--clip-shape, 1.7778)); transform: translateX(-50%);
+  /* The middle of the film stands in the middle of the stage. A stage wider than the film puts it
+     against the right edge instead: the person then walks in from the real edge of the screen. */
+  position: absolute; top: var(--stage-top); right: min(0px, calc((100cqw - var(--clip-h) * min(var(--clip-shape, 1.7778), 1.7778)) / 2)); height: var(--clip-h);
+  width: calc(var(--clip-h) * var(--clip-shape, 1.7778));
 }
 .avatar-clip :is(video, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; }
 .avatar-stage[data-live='true'] .avatar-panel {
@@ -96,6 +98,8 @@
   .avatar-live { --stage-foot: 13rem; }
   .avatar-stage:not(:has(.avatar-lines)) .avatar-live { --stage-foot: 4.5rem; }
   .avatar-stage:not(:has(.avatar-panel)) .avatar-live { --stage-foot: 0.75rem; }
+  /* room for the sound label, kept after it goes so the person does not jump */
+  .avatar-stage[data-hint='true']:not(:has(.avatar-panel)) .avatar-live { --stage-foot: 4.9rem; }
   .avatar-stage[data-live='true'] .avatar-panel[data-side] { left: 1rem; right: 1rem; bottom: 1rem; width: auto; }
   .avatar-figure { left: 50%; bottom: 27%; max-height: 62%; }
   .avatar-panel {
@@ -111,3 +115,20 @@
 
 /* no subtitles: only the buttons that are switched on, without a card around them */
 .avatar-stage[data-live] .avatar-panel.avatar-panel[data-plain='true'] { border-color: transparent; background: none; padding-inline: 0; }
+
+/* a slow line: a thin moving line under the menu, only after a second of waiting */
+.avatar-wait { position: absolute; top: 50%; left: 50%; width: 9rem; height: 3px; margin-left: -4.5rem; overflow: hidden; border-radius: 9px; background: var(--stage-line); opacity: 0; animation: avatar-show 0.4s 1s forwards; }
+.avatar-wait::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--stage-soft); animation: avatar-wait 1.1s ease-in-out infinite; }
+@keyframes avatar-show { to { opacity: 1; } }
+@keyframes avatar-wait { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+
+/* shown only while the browser keeps the sound back; a tap anywhere does the same */
+.avatar-hint {
+  position: absolute; z-index: 3; right: max(1.25rem, 6cqw); bottom: 2rem; display: inline-flex; min-height: 3rem; align-items: center; gap: 0.6rem;
+  padding: 0.7rem 1.4rem; border-radius: 999px; background: var(--stage-ink); color: hsl(var(--stage)); font: 600 1rem/1 'Poppins', 'Inter', sans-serif; white-space: nowrap;
+  box-shadow: 0 14px 30px -12px rgb(40 28 4 / 0.55); animation: avatar-hint 1.8s ease-in-out infinite;
+}
+.avatar-hint:focus-visible { outline: 3px solid var(--stage-soft); outline-offset: 3px; }
+@keyframes avatar-hint { 50% { scale: 1.05; } }
+@media (prefers-reduced-motion: reduce) { .avatar-hint { animation: none; } }
+@container (max-aspect-ratio: 11/10) { .avatar-hint { right: auto; left: 50%; bottom: 1.4rem; translate: -50% 0; } }

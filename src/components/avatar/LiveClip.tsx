@@ -6,26 +6,19 @@ type Props = {
   background: AvatarOptions['clipBackground'];
   visible: boolean;
   muted: boolean;
-  /** The person walks in from the right edge or out past the left edge during this clip. */
-  walk?: 'in' | 'out';
-};
-
-const smooth = (value: number) => {
-  const t = Math.min(Math.max(value, 0), 1);
-  return t * t * (3 - 2 * t);
-};
-/** On a screen wider than the clip: how far to its side the clip stands, from -1 (left edge) to 1 (right edge). */
-const sideAt = (walk: Props['walk'], progress: number) => {
-  if (walk === 'in') return 1 - smooth(progress / 0.62);
-  if (walk === 'out') return -smooth((progress - 0.42) / 0.56);
-  return 0;
 };
 
 const KEY = { green: [0, 1, 0], blue: [0, 0, 1] } as const;
 const VERTEX = 'attribute vec2 p; varying vec2 uv; void main(){ uv = vec2(p.x*.5+.5, .5-p.y*.5); gl_Position = vec4(p,0.,1.); }';
 // Measures how much of the backdrop colour (read from the clip's own top corner) is mixed into
 // each pixel, then takes exactly that much away. Hair and edges stay clean, without a green rim.
-const FRAGMENT = `precision mediump float; varying vec2 uv; uniform sampler2D t; uniform vec3 k;
+// High precision matters: phones really use the low one, and then the picture turns soft and blocky.
+const FRAGMENT = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec2 uv; uniform sampler2D t; uniform vec3 k;
 float excess(vec3 c){ vec3 rest = c * (1. - k); return dot(c, k) - max(rest.r, max(rest.g, rest.b)); }
 void main(){ vec3 c = texture2D(t, uv).rgb;
   vec3 screen = texture2D(t, vec2(.015, .02)).rgb;
@@ -35,10 +28,17 @@ void main(){ vec3 c = texture2D(t, uv).rgb;
   float alpha = smoothstep(.06, .97, 1. - mixed);
   vec3 person = max(c - screen * mixed, 0.);
   person -= k * max(excess(person), 0.);
+  // Light bounced off the backdrop tints skin and hair along the outline; take that out there only.
+  float edge = max(max(excess(texture2D(t, uv + vec2(.004, 0.)).rgb), excess(texture2D(t, uv - vec2(.004, 0.)).rgb)),
+    max(excess(texture2D(t, uv + vec2(0., .007)).rgb), excess(texture2D(t, uv - vec2(0., .007)).rgb))) / full;
+  float limit = person.r > person.b ? (person.r + person.b) * .5 + .02 : person.g;
+  if (k.g > .5) person.g = mix(person.g, min(person.g, limit), smoothstep(.1, .5, edge));
+  // Taking a little too much green leaves a pink rim on white and black clothes: bring it back to grey.
+  if (k.g > .5) person.g = mix(person.g, max(person.g, min(person.r, person.b)), smoothstep(.02, .2, max(edge, mixed)));
   gl_FragColor = vec4(min(person, vec3(alpha)), alpha); }`;
 
 /** A talking clip whose green or blue background is removed while it plays. */
-const LiveClip = forwardRef<HTMLVideoElement, Props>(({ src, background, visible, muted, walk }, ref) => {
+const LiveClip = forwardRef<HTMLVideoElement, Props>(({ src, background, visible, muted }, ref) => {
   const video = useRef<HTMLVideoElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -101,26 +101,6 @@ const LiveClip = forwardRef<HTMLVideoElement, Props>(({ src, background, visible
     draw();
     return () => cancelAnimationFrame(frame);
   }, [src, background]);
-
-  // Keep the walk in step with the clip itself, so a slow connection cannot pull them apart.
-  useEffect(() => {
-    const source = video.current;
-    const frameBox = box.current;
-    if (!source || !frameBox) return undefined;
-    let frame = 0;
-    let placedAt = '';
-    const place = () => {
-      if (walk) frame = requestAnimationFrame(place);
-      const now = `${source.currentTime} ${window.innerWidth} ${window.innerHeight} ${source.videoWidth}`;
-      if (now === placedAt) return;
-      placedAt = now;
-      const room = Math.max(0, ((frameBox.parentElement?.clientWidth ?? 0) - frameBox.offsetWidth) / 2);
-      const progress = source.duration ? source.currentTime / source.duration : 0;
-      frameBox.style.transform = `translateX(calc(-50% + ${(room * sideAt(walk, progress)).toFixed(1)}px))`;
-    };
-    place();
-    return () => cancelAnimationFrame(frame);
-  }, [walk]);
 
   const readShape = () => {
     const source = video.current;

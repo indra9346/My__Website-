@@ -97,6 +97,7 @@ const AdminAvatar = () => {
         <SwitchRow label="Show on phones" checked={form.showOnMobile} onChange={(showOnMobile) => change({ showOnMobile })} />
         <SwitchRow label="Subtitles" checked={form.showCaptions} onChange={(showCaptions) => change({ showCaptions })} />
         <SwitchRow label="Mute button" note="The intro starts with sound. If the browser blocks it, the first click, tap or key turns the voice on." checked={form.showMute} onChange={(showMute) => change({ showMute })} />
+        <SwitchRow label="Tap to hear me" note="Phones keep every site silent until a tap. This label shows only while the sound is held back, and goes away at the first tap." checked={form.showSoundHint} onChange={(showSoundHint) => change({ showSoundHint })} />
         <SwitchRow label="Skip intro button" note="Scrolling down or pressing Esc always ends the intro." checked={form.showSkip} onChange={(showSkip) => change({ showSkip })} />
         <SwitchRow label="Resume buttons during the intro" note="When off, View Resume and Download Resume come back as soon as the intro ends." checked={form.showResume} onChange={(showResume) => change({ showResume })} />
       </Panel>
@@ -191,7 +192,7 @@ const AdminAvatar = () => {
       <Panel title="Timing and size">
         <div className="grid gap-5 sm:grid-cols-2">
           <Choice label="Starts" value={form.start} onChange={(start) => change({ start })} options={[{ value: 'auto', label: 'By itself' }, { value: 'button', label: 'Only from the button' }]} />
-          <Choice label="Plays by itself" value={form.repeat} onChange={(repeat) => change({ repeat })} options={[{ value: 'once', label: 'Once per visit' }, { value: 'every', label: 'Every page load' }]} />
+          <Choice label="Plays by itself" value={form.repeat} onChange={(repeat) => change({ repeat })} options={[{ value: 'once', label: 'Once per visit' }, { value: 'every', label: 'Every time the site opens' }]} />
           <Range label="Wait before coming in" value={form.delaySeconds} min={0} max={15} step={0.2} unit=" s" onChange={(delaySeconds) => change({ delaySeconds })} />
           <Range label="Avatar height" value={form.heightPercent} min={40} max={95} step={1} unit="%" onChange={(heightPercent) => change({ heightPercent })} />
           <Range label="Time to come in" value={form.enterSeconds} min={0.5} max={5} step={0.1} unit=" s" onChange={(enterSeconds) => change({ enterSeconds })} />
