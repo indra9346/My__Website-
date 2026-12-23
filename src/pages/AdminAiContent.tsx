@@ -55,7 +55,7 @@ const PageNames = () => {
   const saveTheme = useSettingsSaver('theme');
   const [draft, setDraft] = useState<VideoPageNames | null>(null);
   const names = draft ?? theme.videoPage;
-  const clean = { button: names.button.trim(), title: names.title.trim(), intro: names.intro.trim() };
+  const clean = { showTitles: theme.videoPage.showTitles, button: names.button.trim(), title: names.title.trim(), intro: names.intro.trim() };
   const blank = !clean.button || !clean.title;
   const dirty = NAME_FIELDS.some(({ key }) => clean[key] !== theme.videoPage[key]);
   return (
@@ -79,8 +79,9 @@ const PageNames = () => {
 };
 
 const AdminAiContent = () => {
-  const { visibility, loaded, ready } = useSiteSettings();
+  const { visibility, theme, loaded, ready } = useSiteSettings();
   const saveVisibility = useSettingsSaver('visibility');
+  const saveTheme = useSettingsSaver('theme');
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const picker = useRef<HTMLInputElement>(null);
@@ -164,6 +165,13 @@ const AdminAiContent = () => {
           checked={visibility.aiContent}
           disabled={!loaded || !ready || saveVisibility.isPending}
           onChange={(aiContent) => saveVisibility.mutate({ ...visibility, aiContent })}
+        />
+        <SwitchRow
+          label="Titles on the videos"
+          note="Off shows the videos clean, without their names."
+          checked={theme.videoPage.showTitles}
+          disabled={!loaded || !ready || saveTheme.isPending}
+          onChange={(showTitles) => saveTheme.mutate({ ...theme, videoPage: { ...theme.videoPage, showTitles } })}
         />
       </Panel>
       <PageNames />

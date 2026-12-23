@@ -12,7 +12,7 @@ import type { AiVideo } from '@/lib/aiContent';
 import '@/styles/ai-content.css';
 
 /** Plays muted in a loop while it is on screen, and rests while it is not. */
-const VideoTile = ({ video, paused, onOpen }: { video: AiVideo; paused: boolean; onOpen: () => void }) => {
+const VideoTile = ({ video, paused, showTitle, onOpen }: { video: AiVideo; paused: boolean; showTitle: boolean; onOpen: () => void }) => {
   const ref = useRef<HTMLVideoElement>(null);
   const reducedMotion = useReducedMotion();
   const [near, setNear] = useState(false);
@@ -73,7 +73,7 @@ const VideoTile = ({ video, paused, onOpen }: { video: AiVideo; paused: boolean;
         />
         {!playing && (blocked || reducedMotion) && <span className="ai-tile-play" aria-hidden="true"><Play size={20} fill="currentColor" /></span>}
         <span className="ai-tile-sound" aria-hidden="true"><Volume2 size={15} /></span>
-        <span className="ai-tile-text">{video.title}</span>
+        {showTitle && <span className="ai-tile-text">{video.title}</span>}
       </button>
     </li>
   );
@@ -140,7 +140,7 @@ const AIContent = () => {
           {intoColumns(shown, columnCount).map((column, index) => (
             // A single video gets the room of the whole page, as far as its height fits the screen.
             <ul key={index} style={shown.length === 1 ? { maxWidth: `calc(74vh * ${shown[0].aspect_ratio || 16 / 9})` } : undefined}>
-              {column.map((video) => <VideoTile key={video.id} video={video} paused={!!open} onOpen={() => setOpen(video)} />)}
+              {column.map((video) => <VideoTile key={video.id} video={video} paused={!!open} showTitle={names.showTitles} onOpen={() => setOpen(video)} />)}
             </ul>
           ))}
         </div>
@@ -148,8 +148,8 @@ const AIContent = () => {
       <Footer />
       <Dialog open={!!open} onOpenChange={(isOpen) => !isOpen && setOpen(null)}>
         {open && (
-          <DialogContent className="max-h-[94vh] w-[calc(100vw-1.5rem)] max-w-3xl gap-3 overflow-y-auto rounded-xl p-4">
-            <DialogTitle className="pr-8 text-lg">{open.title}</DialogTitle>
+          <DialogContent className={`max-h-[94vh] w-[calc(100vw-1.5rem)] max-w-3xl gap-3 overflow-y-auto rounded-xl p-4 ${names.showTitles ? '' : 'pt-11'}`}>
+            <DialogTitle className={names.showTitles ? 'pr-8 text-lg' : 'sr-only'}>{open.title}</DialogTitle>
             <video src={open.video_url} poster={open.poster_url ?? undefined} controls autoPlay loop playsInline className="max-h-[74vh] w-full rounded-lg bg-black object-contain" />
             <DialogDescription className={open.caption ? 'whitespace-pre-line' : 'sr-only'}>{open.caption || open.title}</DialogDescription>
           </DialogContent>

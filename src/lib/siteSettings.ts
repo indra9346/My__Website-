@@ -18,7 +18,13 @@ export type Visibility = {
 };
 
 /** The wording of the videos page (/ai-content) and of the buttons that lead to it. */
-export type VideoPageNames = { button: string; title: string; intro: string };
+export type VideoPageNames = {
+  button: string;
+  title: string;
+  intro: string;
+  /** Show each video's own title on it. */
+  showTitles: boolean;
+};
 export const VIDEO_NAME_LIMITS = { button: 20, title: 40, intro: 140 } as const;
 
 export type ThemeOptions = {
@@ -83,7 +89,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     aiCorePanel: true,
   },
   theme: {
-    videoPage: { button: 'Video Content', title: 'Video Content', intro: 'Videos I made with AI. Tap one to watch it with sound.' },
+    videoPage: { button: 'Video Content', title: 'Video Content', intro: 'Videos I made with AI. Tap one to watch it with sound.', showTitles: false },
     goldStrength: 'soft',
     patternStrength: 'medium',
     patternSize: 'medium',
@@ -153,7 +159,12 @@ const readTheme = (raw: unknown): ThemeOptions => {
   const name = (key: 'button' | 'title') => text(names[key]).trim().slice(0, VIDEO_NAME_LIMITS[key]) || base.videoPage[key];
   return {
     // The button and the title can never be blank; the line under the title may be.
-    videoPage: { button: name('button'), title: name('title'), intro: text(names.intro, base.videoPage.intro).trim().slice(0, VIDEO_NAME_LIMITS.intro) },
+    videoPage: {
+      button: name('button'),
+      title: name('title'),
+      intro: text(names.intro, base.videoPage.intro).trim().slice(0, VIDEO_NAME_LIMITS.intro),
+      showTitles: bool(names.showTitles, base.videoPage.showTitles),
+    },
     goldStrength: oneOf(source.goldStrength, ['soft', 'medium', 'rich'] as const, base.goldStrength),
     patternStrength: oneOf(source.patternStrength, ['soft', 'medium', 'rich'] as const, base.patternStrength),
     patternSize: oneOf(source.patternSize, ['small', 'medium', 'large'] as const, base.patternSize),
