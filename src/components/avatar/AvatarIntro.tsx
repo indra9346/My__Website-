@@ -321,6 +321,11 @@ const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, w
     return undefined;
   }, [phase, enterMs, exitMs, close]);
 
+  // A clip with its own voice is only muted or unmuted when the sound changes. Stopping and starting
+  // it as well can leave a phone standing still for seconds. Spoken words do have to start again.
+  const soundNow = useRef(sound);
+  soundNow.current = sound;
+  const spokenSound = sound && !(clip && part && !isSpoken(part));
   // Say the current part: your clip, else your recording, else the browser voice, else captions alone.
   useEffect(() => {
     if (phase !== 'talk' || !part) return undefined;
@@ -333,7 +338,7 @@ const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, w
     if (clip && !isSpoken(part)) {
       const video = clipRefs.current[part.id];
       if (!video) return undefined;
-      video.muted = !sound || (part.id === PRESS_ID && !ending.sound);
+      video.muted = !soundNow.current || (part.id === PRESS_ID && !ending.sound);
       video.volume = options.voice.volume;
       const failed = () => setBrokenClips((list) => [...list, clip]);
       // Only a clip that stands still for a long time is given up; a short wait is just a slow line.
@@ -362,7 +367,12 @@ const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, w
       video.addEventListener('ended', next);
       video.addEventListener('error', failed);
       video.play().catch((error: DOMException) => {
-        if (error.name === 'NotAllowedError' && !video.muted) setSound(false);
+        if (error.name === 'NotAllowedError' && !video.muted) {
+          // The browser wants a touch before any sound: carry on in silence until then.
+          video.muted = true;
+          setSound(false);
+          video.play().catch(() => undefined);
+        }
         else if (error.name !== 'AbortError') failed();
       });
       return () => {
@@ -382,44 +392,61 @@ const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, w
       body.muted = true;
       body.play().catch(() => undefined);
     }
-    const stopSpeaking = say(part, sound, options.voice, next);
+    const stopSpeaking = say(part, spokenSound, options.voice, next);
     return () => {
       stopSpeaking();
       body?.pause();
     };
-  }, [phase, part, clip, sound, next, press, options.voice, options.allowPicture, ending.pressAt, ending.sound, box]);
+  }, [phase, part, clip, spokenSound, next, press, options.voice, options.allowPicture, ending.pressAt, ending.sound, box]);
 
   // The browser refused sound: the first click, tap or key anywhere turns the voice on, and a talk
   // that has already begun starts again, so the visitor hears all of it. Taps while the clips
   // are loading, or before a refusal is known, unlock the clips as well.
+  //
+  // Phones unlock each clip only inside the tap itself. An iPhone lets one clip at a time have
+  // sound and stops the others, so the ones not on the stage are unlocked in silence.
+  const unlock = useCallback((onStage: string) => {
+    Object.entries(clipRefs.current).forEach(([id, video]) => {
+      if (!video || (onStage && (id === onStage || !video.paused)) || unlocked.current.has(video)) return;
+      unlocked.current.add(video);
+      video.muted = true;
+      const at = video.currentTime;
+      video.play().then(() => {
+        // It may have become the clip on the stage meanwhile.
+        if (playingNow.current === id) return;
+        video.pause();
+        video.currentTime = at;
+      }).catch(() => unlocked.current.delete(video));
+    });
+  }, []);
+  // "Play my intro" makes the clips only after the tap, so that same tap unlocks them here.
+  useLayoutEffect(() => {
+    if (phase === 'load' && !openingPlay) unlock('');
+  }, [phase, openingPlay, unlock]);
   useEffect(() => {
     if (phase === 'idle') return undefined;
+    let touch = { x: 0, y: 0 };
+    const down = (event: TouchEvent) => { touch = { x: event.touches[0].clientX, y: event.touches[0].clientY }; };
     const wake = (event: Event) => {
       if (mutedByVisitor.current || (event as KeyboardEvent).key === 'Escape') return;
-      if (event.target instanceof Element && event.target.closest('.avatar-panel')) return;
-      // The end of a scroll is a touch too, but it does not allow sound.
-      if (event.type === 'touchend' && navigator.userActivation && !navigator.userActivation.isActive) return;
-      const spoken = (id: string) => parts.some((item) => item.id === id && isSpoken(item));
-      // Phones unlock each clip only inside the tap itself. An iPhone lets one clip at a time have
-      // sound and stops the others, so the rest are unlocked in silence and the talk goes last.
-      Object.entries(clipRefs.current).forEach(([id, video]) => {
-        if (!video || (phase !== 'load' && (id === part?.id || !video.paused)) || unlocked.current.has(video)) return;
-        unlocked.current.add(video);
-        video.muted = true;
-        const at = video.currentTime;
-        video.play().then(() => {
-          // It may have become the clip on the stage meanwhile.
-          if (playingNow.current === id) return;
-          video.pause();
-          video.currentTime = at;
-        }).catch(() => undefined);
-      });
+      // The buttons do their own work; everywhere else counts, right up to their edges.
+      if (event.target instanceof Element && event.target.closest('.avatar-panel button')) return;
+      // The end of a scroll is a touch too, but it does not allow sound. An iPhone sends no click
+      // for a tap on a picture, so a touch that stayed in place has to be enough.
+      if (event.type === 'touchend') {
+        const end = (event as TouchEvent).changedTouches[0];
+        if (end && Math.hypot(end.clientX - touch.x, end.clientY - touch.y) > 14) return;
+      }
+      unlock(phase === 'load' ? '' : part?.id ?? '');
       if (hasSpeech()) window.speechSynthesis.resume();
-      if (phase === 'load' || sound) return;
-      const video = part && clipRefs.current[part.id];
+      if (phase === 'load' || !part) return;
+      const video = clipRefs.current[part.id];
+      const quiet = isSpoken(part) || (part.id === PRESS_ID && !ending.sound);
+      // `sound` can be ahead of the browser, which may still have kept this clip silent.
+      if (sound && (!video || quiet || (!video.muted && !video.paused))) return;
       if (video) {
         if (part.text.trim()) video.currentTime = 0;
-        video.muted = spoken(part.id) || (part.id === PRESS_ID && !ending.sound);
+        video.muted = quiet;
         video.play().catch((error: DOMException) => {
           // A restart also ends up here; only a real refusal goes back to silence.
           if (error.name !== 'NotAllowedError') return;
@@ -431,9 +458,13 @@ const AvatarIntro = ({ options, playRequest, opening = false, mayStart = true, w
       setSound(true);
     };
     const kinds = ['click', 'touchend', 'keydown'];
+    document.addEventListener('touchstart', down, { capture: true, passive: true });
     kinds.forEach((kind) => document.addEventListener(kind, wake, true));
-    return () => kinds.forEach((kind) => document.removeEventListener(kind, wake, true));
-  }, [phase, sound, part, parts, ending.sound]);
+    return () => {
+      document.removeEventListener('touchstart', down, true);
+      kinds.forEach((kind) => document.removeEventListener(kind, wake, true));
+    };
+  }, [phase, sound, part, ending.sound, unlock]);
 
   const hideResume = phase !== 'idle' && phase !== 'load' && !options.showResume;
   useEffect(() => {
