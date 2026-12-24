@@ -103,7 +103,7 @@ function BlockView({ block }: { block: AriaBlock }) {
           </div>
           <p className="text-slate-200 leading-relaxed">{P.summary}</p>
           <p className="text-slate-400 text-[11px] leading-relaxed">
-            Currently: {P.roles.map((r) => `${r.title} at ${r.company}`).join(' and ')}. Based in {P.location}.
+            Currently: {P.roles.filter((r) => r.status === 'Present').map((r) => `${r.title} at ${r.company}`).join(' and ')}. Based in {P.location}.
           </p>
         </div>
       );
@@ -113,14 +113,14 @@ function BlockView({ block }: { block: AriaBlock }) {
         <div className={cyanCard}>
           <div className={headerCyan}>
             <Briefcase size={14} />
-            <span>[ CURRENT ROLES ]</span>
+            <span>[ EXPERIENCE ]</span>
           </div>
           <div className="flex flex-col gap-2 mt-1">
             {P.roles.map((role) => (
               <div key={role.company} className="border-l-2 border-neon-cyan/60 pl-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold text-white">{role.company}</span>
-                  <span className="text-[9px] border border-emerald-500/40 text-emerald-400 px-1.5 py-0.5 rounded font-bold shrink-0">{role.status.toUpperCase()}</span>
+                  <span className="text-[9px] border border-emerald-500/40 text-emerald-400 px-1.5 py-0.5 rounded font-bold shrink-0">{role.period.toUpperCase()}</span>
                 </div>
                 <div className="text-neon-cyan text-[11px]">{role.title}</div>
                 <div className="text-slate-400 text-[11px] leading-relaxed">{role.summary}</div>
@@ -302,7 +302,7 @@ function BlockView({ block }: { block: AriaBlock }) {
 
 const BLOCK_LABEL: Record<string, string> = {
   bio: 'Profile summary',
-  experience: 'Current roles',
+  experience: 'Experience',
   projects: 'Projects',
   project: 'Project',
   skills: 'Tech stack',

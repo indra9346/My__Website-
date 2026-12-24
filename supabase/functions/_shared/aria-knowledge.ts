@@ -21,7 +21,9 @@ export interface AriaProject {
 export interface AriaRole {
   company: string;
   title: string;
+  /** "Present" for the current job. */
   status: string;
+  period: string;
   summary: string;
 }
 
@@ -54,20 +56,30 @@ export const ARIA_PROFILE = {
   site: "https://indraportfolio-psi.vercel.app/",
   availability:
     "He is open to full-time software development roles and takes on client website projects.",
+  // Same facts as the experience part of the About section.
   roles: [
+    {
+      company: "Hosting Baba",
+      title: "Forward Deployed Engineer & Full Stack Developer",
+      status: "Present",
+      period: "Sep 2026 – Present",
+      summary:
+        "Working directly with client businesses, often on-site, to build, deploy and support live software: Grain Bazar e-commerce with two-way Zoho Inventory/Books sync, Driver Hub, Jobs in Kolar, Jobbeku, Jobs in Kerala, EAF Connect and the Hosting Baba domain store.",
+    },
     {
       company: "Swan Digital Solutions",
       title: "Full Stack Developer",
-      status: "Present",
+      status: "Previous",
+      period: "Jun 2026 – Nov 2026",
       summary:
-        "Designing and developing full-stack web applications, scalable APIs, database architecture and modern responsive user interfaces.",
+        "Built client ERPs and AI apps, among them SWAN DIGITAL ERP, StoneQuarryERP, Melstar ERP, 7 Star Mobiles retail ERP, DRK Fitness gym software, two school management systems and the SDS Tiles AI virtual trial room.",
     },
     {
-      company: "Hosting Baba",
-      title: "Full Stack Developer",
-      status: "Present",
-      summary:
-        "Building responsive web solutions, backend integrations, hosting infrastructure services and performance-tuned web features.",
+      company: "client businesses",
+      title: "Freelance Full Stack Developer",
+      status: "Previous",
+      period: "Jan 2026 – May 2026",
+      summary: "Designed, built and deployed websites for clients, from requirements to hosting, domains and launch.",
     },
   ] as AriaRole[],
   education: [
@@ -190,8 +202,8 @@ export function buildAriaKnowledgeDocument(): string {
   const p = ARIA_PROFILE;
   const lines: string[] = [];
   lines.push(`# ${p.name} (${p.headline})`, p.summary, `Location: ${p.location}`, `Availability: ${p.availability}`);
-  lines.push("", "## Current work");
-  for (const r of p.roles) lines.push(`- ${r.title} at ${r.company} (${r.status}): ${r.summary}`);
+  lines.push("", "## Experience");
+  for (const r of p.roles) lines.push(`- ${r.title} at ${r.company} (${r.period}): ${r.summary}`);
   lines.push("", "## Education");
   for (const e of p.education) lines.push(`- ${e.qualification}, ${e.school}, ${e.year}, ${e.score}`);
   lines.push("", "## Skills");

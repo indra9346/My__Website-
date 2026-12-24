@@ -528,7 +528,7 @@ function projectBySlug(slug: string): AriaProject {
 }
 
 function rolesLine(): string {
-  return P.roles.map((r) => `${r.title} at ${r.company}`).join(" and ");
+  return P.roles.filter((r) => r.status === "Present").map((r) => `${r.title} at ${r.company}`).join(" and ");
 }
 
 function blocksFor(u: Understanding, intent: AriaIntent): { blocks: AriaBlock[]; text: string } {
@@ -560,7 +560,7 @@ function blocksFor(u: Understanding, intent: AriaIntent): { blocks: AriaBlock[];
     case "experience":
       return {
         blocks: [{ kind: "experience" }],
-        text: `${P.shortName} currently works as ${rolesLine()}. Start dates aren't listed on the portfolio.`,
+        text: `${P.shortName} currently works as ${rolesLine()}. Before that: ${P.roles.filter((r) => r.status !== "Present").map((r) => `${r.title} at ${r.company} (${r.period})`).join(", ")}.`,
       };
     case "projects":
       return { blocks: [{ kind: "projects" }], text: `Projects: ${P.projects.map((p) => `${p.title} (${p.category.toLowerCase()})`).join(", ")}.` };

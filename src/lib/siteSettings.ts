@@ -1,4 +1,13 @@
 import { supabase } from '@/integrations/supabase/client';
+import { bool, isObject, number, oneOf, safeMedia, text } from './readValues';
+import { DEFAULT_FLAG, readFlag } from './flagSettings';
+import type { FlagOptions } from './flagSettings';
+import { DEFAULT_BOT, readBot } from './botSettings';
+import type { BotOptions } from './botSettings';
+import { DEFAULT_ABOUT_BOX, readAboutBox } from './aboutBox';
+import type { AboutBox } from './aboutBox';
+
+export { safeMedia };
 
 // Everything the admin can switch or tune on the public site. Each group is one row
 // of portfolio_settings; anything missing or malformed falls back to the defaults
@@ -14,7 +23,12 @@ export type Visibility = {
   aiModeButton: boolean;
   /** The AI Content page of looping videos, and its buttons. */
   aiContent: boolean;
+  /** The box beside the experience list, whatever it holds (theme.aboutBox). */
   aiCorePanel: boolean;
+  /** Indra on the tower with the flag, on the home page. */
+  homeFlag: boolean;
+  /** The assistant behind the I logo. */
+  chatBot: boolean;
 };
 
 /** The wording of the videos page (/ai-content) and of the buttons that lead to it. */
@@ -28,8 +42,11 @@ export type VideoPageNames = {
 export const VIDEO_NAME_LIMITS = { button: 20, title: 40, intro: 140 } as const;
 
 export type ThemeOptions = {
-  /** Kept in this group because the database accepts only its three existing groups. */
+  /** These four are kept in this group because the database accepts only its three existing groups. */
   videoPage: VideoPageNames;
+  flag: FlagOptions;
+  bot: BotOptions;
+  aboutBox: AboutBox;
   goldStrength: 'soft' | 'medium' | 'rich';
   patternStrength: 'soft' | 'medium' | 'rich';
   patternSize: 'small' | 'medium' | 'large';
@@ -122,9 +139,14 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     aiModeButton: false,
     aiContent: true,
     aiCorePanel: true,
+    homeFlag: true,
+    chatBot: true,
   },
   theme: {
     videoPage: { button: 'Video Content', title: 'Video Content', intro: 'Videos I made with AI. Tap one to watch it with sound.', showTitles: false },
+    flag: DEFAULT_FLAG,
+    bot: DEFAULT_BOT,
+    aboutBox: DEFAULT_ABOUT_BOX,
     goldStrength: 'soft',
     patternStrength: 'medium',
     patternSize: 'medium',
@@ -188,22 +210,6 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   },
 };
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const bool = (value: unknown, fallback: boolean) => (typeof value === 'boolean' ? value : fallback);
-const text = (value: unknown, fallback = '') => (typeof value === 'string' ? value : fallback);
-const number = (value: unknown, fallback: number, min: number, max: number) =>
-  typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
-const oneOf = <T extends string>(value: unknown, options: readonly T[], fallback: T): T =>
-  options.includes(value as T) ? (value as T) : fallback;
-
-/** Only site-relative or https files may be loaded as media. */
-export const safeMedia = (value: unknown): string => {
-  const url = text(value).trim();
-  return /^https:\/\//i.test(url) || /^\/(?!\/)/.test(url) ? url : '';
-};
-
 const readVisibility = (raw: unknown): Visibility => {
   const source = isObject(raw) ? raw : {};
   const result = { ...DEFAULT_SETTINGS.visibility };
@@ -226,6 +232,9 @@ const readTheme = (raw: unknown): ThemeOptions => {
       intro: text(names.intro, base.videoPage.intro).trim().slice(0, VIDEO_NAME_LIMITS.intro),
       showTitles: bool(names.showTitles, base.videoPage.showTitles),
     },
+    flag: readFlag(source.flag),
+    bot: readBot(source.bot),
+    aboutBox: readAboutBox(source.aboutBox),
     goldStrength: oneOf(source.goldStrength, ['soft', 'medium', 'rich'] as const, base.goldStrength),
     patternStrength: oneOf(source.patternStrength, ['soft', 'medium', 'rich'] as const, base.patternStrength),
     patternSize: oneOf(source.patternSize, ['small', 'medium', 'large'] as const, base.patternSize),
@@ -419,7 +428,7 @@ export const saveSettings = async <K extends SettingsGroup>(key: K, value: SiteS
 
 // ── Uploads ──────────────────────────────────────────────────────────────────
 const BUCKET = 'portfolio-media';
-export type MediaFolder = 'avatar' | 'ads' | 'content';
+export type MediaFolder = 'avatar' | 'ads' | 'content' | 'flag';
 export const MAX_UPLOAD_MB = 50;
 const EXTENSIONS: Record<'image' | 'audio' | 'video', string[]> = {
   image: ['png', 'webp', 'jpg', 'jpeg', 'avif'],

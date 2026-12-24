@@ -1,0 +1,81 @@
+/* Clear glass for buttons and the login card. The tint, ink and edge follow the theme. */
+:root {
+  --glass-tint: 255 255 255;
+  --glass-ink: #f3fbff;
+  --glass-edge: rgb(255 255 255 / 0.42);
+  --glass-shade: rgb(0 0 0 / 0.55);
+  --glass-strong: 3 200 230;
+  --glass-strong-ink: #f3fbff;
+  --glass-strong-edge: rgb(140 240 255 / 0.75);
+}
+[data-theme='light-gold'] {
+  --glass-ink: #3b2d0c;
+  --glass-edge: rgb(176 134 44 / 0.55);
+  --glass-shade: rgb(96 68 10 / 0.42);
+  --glass-strong: 226 172 48;
+  --glass-strong-ink: #2f2206;
+  --glass-strong-edge: rgb(168 118 16 / 0.7);
+}
+.glass-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--glass-ink);
+  border: 1px solid var(--glass-edge);
+  background: linear-gradient(180deg, rgb(var(--glass-tint) / 0.42), rgb(var(--glass-tint) / 0.1) 48%, rgb(var(--glass-tint) / 0.22));
+  -webkit-backdrop-filter: blur(12px) saturate(170%);
+  backdrop-filter: blur(12px) saturate(170%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.75), inset 0 -8px 14px -10px rgb(255 255 255 / 0.55), 0 12px 24px -16px var(--glass-shade);
+  transition: transform 0.25s, box-shadow 0.25s, background-color 0.25s;
+}
+.glass-btn-strong {
+  --glass-tint: var(--glass-strong);
+  color: var(--glass-strong-ink);
+  border-color: var(--glass-strong-edge);
+  background: linear-gradient(180deg, rgb(var(--glass-tint) / 0.36), rgb(var(--glass-tint) / 0.6) 55%, rgb(var(--glass-tint) / 0.42));
+}
+/* a streak of light runs across the glass */
+.glass-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.65) 50%, transparent 65%);
+  transform: translateX(-110%);
+}
+.glass-btn:hover { background-color: rgb(var(--glass-tint) / 0.28); box-shadow: inset 0 1px 0 #fff, inset 0 -8px 14px -10px rgb(255 255 255 / 0.7), 0 18px 30px -16px var(--glass-shade); }
+.glass-btn:hover::before { transform: translateX(110%); transition: transform 0.7s ease; }
+.glass-btn:focus-visible { outline: 2px solid var(--glass-strong-edge); outline-offset: 3px; }
+.glass-btn:disabled { opacity: 0.6; }
+
+/* login */
+.login { position: relative; display: grid; place-items: center; min-height: 100vh; min-height: 100dvh; padding: 1.25rem; overflow: hidden; isolation: isolate; background: hsl(var(--background)); }
+.login-logo { position: absolute; z-index: -1; top: 50%; left: 50%; width: min(92vh, 46rem); height: auto; max-width: none; translate: -50% -50%; animation: login-float 9s ease-in-out infinite; filter: drop-shadow(0 40px 50px var(--glass-shade)); }
+@keyframes login-float { 50% { transform: translateY(-12px) scale(1.015); } }
+.login-card {
+  width: min(25rem, 100%);
+  padding: 2rem;
+  border-radius: 26px;
+  color: #fff;
+  border: 1px solid rgb(255 255 255 / 0.55);
+  background: linear-gradient(150deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.04) 45%, rgb(255 255 255 / 0.12)), rgb(28 16 52 / 0.3);
+  -webkit-backdrop-filter: blur(9px) saturate(150%);
+  backdrop-filter: blur(9px) saturate(150%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.8), inset 0 0 34px rgb(255 255 255 / 0.12), 0 34px 60px -28px rgb(20 10 40 / 0.7);
+}
+.login-card :is(h1, label) { text-shadow: 0 1px 5px rgb(18 8 36 / 0.75); }
+.login-card h1 { margin-bottom: 1.4rem; text-align: center; font-size: 1.6rem; font-weight: 700; }
+.login-card form { display: grid; gap: 1rem; }
+.login-card label { display: grid; gap: 0.4rem; font-size: 0.9rem; font-weight: 600; }
+.login-card input { width: 100%; padding: 0.7rem 0.95rem; border-radius: 13px; color: #fff; font-size: 1rem; background: rgb(20 10 40 / 0.34); border: 1px solid rgb(255 255 255 / 0.45); box-shadow: inset 0 1px 4px rgb(0 0 0 / 0.25); }
+.login-card input:focus { outline: 2px solid #ffe08a; outline-offset: 1px; }
+.login-card input:-webkit-autofill { -webkit-text-fill-color: #fff; caret-color: #fff; transition: background-color 99999s; }
+.login-card .glass-btn { --glass-tint: 246 200 84; color: #2f2206; border-color: rgb(255 236 176 / 0.85); background: linear-gradient(180deg, rgb(255 226 140 / 0.8), rgb(236 180 56 / 0.82)); min-height: 2.95rem; margin-top: 0.35rem; border-radius: 13px; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) {
+  .login-logo { animation: none; }
+  .glass-btn::before { display: none; }
+}

@@ -17,6 +17,10 @@ import AdminLayout from "./components/AdminLayout";
 import CustomCursor from "./components/CustomCursor";
 import AdminVisibility from "./pages/AdminVisibility";
 import AdminThemes from "./pages/AdminThemes";
+import AdminFlag from "./pages/AdminFlag";
+import AdminBot from "./pages/AdminBot";
+import AdminAboutBox from "./pages/AdminAboutBox";
+import SiteBot from "./components/bot/SiteBot";
 import AdminAvatar from "./pages/AdminAvatar";
 import AdminAiContent from "./pages/AdminAiContent";
 import { SiteSettingsProvider } from "./context/SiteSettingsContext";
@@ -48,10 +52,14 @@ const AppContent = () => {
             <Route path="themes" element={<AdminThemes />} />
             <Route path="avatar" element={<AdminAvatar />} />
             <Route path="ai-content" element={<AdminAiContent />} />
+            <Route path="flag" element={<AdminFlag />} />
+            <Route path="assistant" element={<AdminBot />} />
+            <Route path="about-box" element={<AdminAboutBox />} />
             <Route path="settings" element={<AdminSettings />} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>
+        <SiteBot />
       </BrowserRouter>
 
       {/* GO INTO AI MODE: boot screen, eye intro, warp and the 3D world */}

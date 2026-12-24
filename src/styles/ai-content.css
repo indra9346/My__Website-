@@ -24,7 +24,6 @@
 .hero-ai.hero-content, [data-compact='true'] .hero-ai.hero-content { padding-top: 1rem; }
 .hero-content-link { flex: 1 1 auto; }
 @media (min-width: 640px) { .hero-content-link { flex: 0 0 auto; } }
-.hero-content-link { display: inline-flex; min-height: 3.1rem; align-items: center; justify-content: center; gap: 0.6rem; padding: 0.7rem 1.9rem; border-radius: 999px; font: 700 1rem/1 'Poppins', 'Inter', sans-serif; color: #03e9f4; background: #0b0f18; border: 1.5px solid #03e9f4; transition: transform 0.25s, box-shadow 0.25s; }
-[data-theme='light-gold'] .hero-content-link { color: #f6dc98; background: linear-gradient(100deg, #17140d, #3b2c0c); border-color: #c79a2a; box-shadow: 0 14px 28px -18px rgb(92 68 14 / 0.9); }
-.hero-content-link:hover { transform: translateY(-2px); box-shadow: 0 16px 30px -14px rgb(var(--neon-cyan) / 0.55); }
+.hero-content-link { display: inline-flex; min-height: 3.1rem; align-items: center; justify-content: center; gap: 0.6rem; padding: 0.7rem 1.9rem; border-radius: 999px; font: 700 1rem/1 'Poppins', 'Inter', sans-serif; }
+.hero-content-link:hover { transform: translateY(-2px); }
 .hero-content-link:focus-visible { outline: 3px solid rgb(var(--neon-cyan)); outline-offset: 3px; }

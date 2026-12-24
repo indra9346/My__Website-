@@ -4,11 +4,15 @@ import { motion, useInView } from 'framer-motion';
 import myPhoto from '../assets/myphoto.jpg';
 import swanDigitalLogo from '../assets/swan-digital-logo.webp';
 import hostingBabaLogo from '../assets/hosting-baba-logo.png';
-import RobotAssistant from './RobotAssistant';
+import AboutBox from './AboutBox';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { SMALL_SCREEN, boxHasContent } from '@/lib/aboutBox';
 import { useSiteSettings } from '@/context/SiteSettingsContext';
 
 const AboutSection = () => {
-  const { visibility } = useSiteSettings();
+  const { visibility, theme } = useSiteSettings();
+  const box = theme.aboutBox[useMediaQuery(SMALL_SCREEN) ? 'small' : 'large'];
+  const showBox = visibility.aiCorePanel && boxHasContent(box, theme.flag);
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: '-100px' });
 
@@ -166,20 +170,15 @@ const AboutSection = () => {
 
         {/* Education and AI Assistant Sub-section */}
         <div className="mt-20 pt-16 border-t border-gray-800 flex flex-col lg:flex-row gap-12 items-start">
-          {/* Left Column: Robot Assistant (admin switch) */}
-          {visibility.aiCorePanel && (
-          <div className="w-full lg:w-5/12 flex flex-col items-center">
-            <h3 className="text-xl font-mono text-neon-cyan mb-6 self-start flex items-center gap-2">
-              <span className="text-neon-cyan">&lt;</span>
-              AI Core Interface
-              <span className="text-neon-cyan">/&gt;</span>
-            </h3>
-            <RobotAssistant />
-          </div>
+          {/* Left Column: whatever the admin chose for this screen */}
+          {showBox && (
+            <div className="w-full lg:w-5/12">
+              <AboutBox key={box.kind} view={box} flag={theme.flag} shown={isInView} />
+            </div>
           )}
 
           {/* Right Column: High-tech Timeline */}
-          <div className={visibility.aiCorePanel ? 'w-full lg:w-7/12' : 'w-full'}>
+          <div className={showBox ? 'w-full lg:w-7/12' : 'w-full'}>
             {/* Professional Experience Matrix */}
             <div className="mb-14">
               <h3 className="text-xl font-mono text-neon-cyan mb-6 flex items-center gap-2">

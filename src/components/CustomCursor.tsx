@@ -6,7 +6,6 @@ const CustomCursor = () => {
   const echo1Ref = useRef<HTMLDivElement>(null);
   const echo2Ref = useRef<HTMLDivElement>(null);
 
-  const [isVisible, setIsVisible] = useState(false);
   const [isInside, setIsInside] = useState(false);
   const [isHovering, setIsHovering] = useState(false);
 
@@ -18,48 +17,59 @@ const CustomCursor = () => {
   const angle = useRef(0);
   const raf = useRef<number>(0);
 
+  // Touchscreen laptops have a mouse too, so what counts is the pointer that is moving, not whether
+  // the screen can be touched. The normal arrow is hidden (html.own-cursor) only while this one shows.
   useEffect(() => {
-    const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-    if (isTouchDevice) return;
+    const root = document.documentElement;
+    let shown = false;
 
-    setIsVisible(true);
+    const show = (on: boolean) => {
+      if (on === shown) return;
+      shown = on;
+      setIsInside(on);
+      root.classList.toggle('own-cursor', on);
+    };
 
-    const onMove = (e: MouseEvent) => {
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') {
+        show(false);
+        return;
+      }
       mouse.current = { x: e.clientX, y: e.clientY };
-      setIsInside(true);
+      if (!shown) {
+        // Start under the pointer instead of flying in from the corner.
+        [dot, ring, echo1, echo2].forEach((part) => { part.current = { ...mouse.current }; });
+      }
+      show(true);
     };
-
-    const onLeave = () => {
-      setIsInside(false);
-    };
-
-    const onEnter = () => {
-      setIsInside(true);
-    };
+    const onLeave = () => show(false);
 
     const onOver = (e: MouseEvent) => {
-      const t = e.target as HTMLElement;
-      if (t.closest('a, button, [role="button"], input, textarea, select, .cursor-hover')) {
-        setIsHovering(true);
-      }
-    };
-    const onOut = (e: MouseEvent) => {
-      const t = e.target as HTMLElement;
-      if (t.closest('a, button, [role="button"], input, textarea, select, .cursor-hover')) {
-        setIsHovering(false);
-      }
+      const t = e.target;
+      setIsHovering(t instanceof Element && !!t.closest('a, button, [role="button"], input, textarea, select, .cursor-hover'));
     };
 
-    window.addEventListener('mousemove', onMove);
-    document.addEventListener('mouseleave', onLeave);
-    document.addEventListener('mouseenter', onEnter);
+    window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('pointerdown', onMove, { passive: true });
+    window.addEventListener('blur', onLeave);
+    document.documentElement.addEventListener('mouseleave', onLeave);
     document.addEventListener('mouseover', onOver);
-    document.addEventListener('mouseout', onOut);
+    return () => {
+      show(false);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerdown', onMove);
+      window.removeEventListener('blur', onLeave);
+      document.documentElement.removeEventListener('mouseleave', onLeave);
+      document.removeEventListener('mouseover', onOver);
+    };
+  }, []);
 
+  useEffect(() => {
+    if (!isInside) return undefined;
     const animate = () => {
       // Linear interpolation (lerp) values for lagging effects
-      dot.current.x += (mouse.current.x - dot.current.x) * 0.35;
-      dot.current.y += (mouse.current.y - dot.current.y) * 0.35;
+      // The dot marks the exact spot of a click, so it does not lag; the rest trails behind it.
+      dot.current = mouse.current;
 
       ring.current.x += (mouse.current.x - ring.current.x) * 0.12;
       ring.current.y += (mouse.current.y - ring.current.y) * 0.12;
@@ -74,7 +84,7 @@ const CustomCursor = () => {
       angle.current += isHovering ? 4.0 : 0.8;
 
       if (dotRef.current) {
-        dotRef.current.style.transform = `translate(${dot.current.x - 4}px, ${dot.current.y - 4}px)`;
+        dotRef.current.style.transform = `translate(${dot.current.x - 6}px, ${dot.current.y - 6}px)`;
       }
 
       if (ringRef.current) {
@@ -95,33 +105,18 @@ const CustomCursor = () => {
     };
     raf.current = requestAnimationFrame(animate);
 
-    return () => {
-      cancelAnimationFrame(raf.current);
-      window.removeEventListener('mousemove', onMove);
-      document.removeEventListener('mouseleave', onLeave);
-      document.removeEventListener('mouseenter', onEnter);
-      document.removeEventListener('mouseover', onOver);
-      document.removeEventListener('mouseout', onOut);
-    };
-  }, [isHovering]);
+    return () => cancelAnimationFrame(raf.current);
+  }, [isInside, isHovering]);
 
-  if (!isVisible || !isInside) return null;
+  if (!isInside) return null;
 
   return (
     <>
-      {/* Primary Dot (Center Core) */}
-      <div
-        ref={dotRef}
-        className="fixed top-0 left-0 pointer-events-none z-[9999] will-change-transform mix-blend-screen cursor-layer"
-      >
+      {/* The point itself: a light and a dark rim keep it visible on every colour under it */}
+      <div ref={dotRef} className="fixed top-0 left-0 pointer-events-none z-[9999] will-change-transform">
         <div
-          className={`rounded-full transition-all duration-200 ${
-            isHovering ? 'bg-neon-purple shadow-[0_0_10px_rgb(var(--neon-purple))]' : 'bg-neon-cyan shadow-[0_0_8px_rgb(var(--neon-cyan))]'
-          }`}
-          style={{
-            width: isHovering ? 8 : 8,
-            height: isHovering ? 8 : 8,
-          }}
+          className={`h-3 w-3 rounded-full border-2 border-white transition-colors duration-200 ${isHovering ? 'bg-neon-purple' : 'bg-neon-cyan'}`}
+          style={{ boxShadow: '0 0 0 1.5px rgb(0 0 0 / 0.75), 0 1px 5px rgb(0 0 0 / 0.4)' }}
         />
       </div>
 
@@ -133,9 +128,7 @@ const CustomCursor = () => {
           width: isHovering ? 50 : 40,
           height: isHovering ? 50 : 40,
           color: isHovering ? 'rgb(var(--neon-purple))' : 'rgb(var(--neon-cyan))',
-          filter: isHovering 
-            ? 'drop-shadow(0 0 8px rgb(var(--neon-purple) / 0.8))' 
-            : 'drop-shadow(0 0 4px rgb(var(--neon-cyan) / 0.4))',
+          filter: 'drop-shadow(0 0 1px #fff) drop-shadow(0 0 1.5px #fff)',
         }}
       >
         {isHovering ? (
@@ -154,10 +147,10 @@ const CustomCursor = () => {
           // Normal State: Sci-Fi Diagnostic Sight
           <svg viewBox="0 0 40 40" className="w-full h-full">
             {/* Outer brackets */}
-            <path d="M 6,13 V 6 H 13" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-            <path d="M 27,6 H 34 V 13" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-            <path d="M 34,27 V 34 H 27" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-            <path d="M 13,34 H 6 V 27" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+            <path d="M 6,13 V 6 H 13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            <path d="M 27,6 H 34 V 13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            <path d="M 34,27 V 34 H 27" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            <path d="M 13,34 H 6 V 27" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
             {/* Inner Ring (dashed) */}
             <circle cx="20" cy="20" r="10" fill="none" stroke="currentColor" strokeWidth="0.8" strokeDasharray="4, 4" opacity="0.6" />
           </svg>

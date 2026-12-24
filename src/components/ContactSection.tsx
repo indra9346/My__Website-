@@ -2,6 +2,7 @@ import { Mail, MapPin, Phone, Send, CheckCircle } from 'lucide-react';
 import { useState, useRef } from 'react';
 import { motion, useInView, AnimatePresence } from 'framer-motion';
 import iLogo from '../assets/i-logo.svg';
+import { sendMessage } from '@/lib/sendMessage';
 
 const ContactSection = () => {
   const [name, setName] = useState('');
@@ -14,31 +15,19 @@ const ContactSection = () => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: '-100px' });
 
-  const formspreeEndpoint = 'https://formspree.io/f/xeolppkl';
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSending(true);
     setStatusMessage("Sending message...");
 
-    try {
-      const response = await fetch(formspreeEndpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ name, email, message }),
-      });
-
-      if (response.ok) {
-        setIsSuccess(true);
-        setStatusMessage('Message sent successfully! I will get back to you soon.');
-        setName('');
-        setEmail('');
-        setMessage('');
-        setTimeout(() => setIsSuccess(false), 3000);
-      } else {
-        setStatusMessage('An error occurred. Please try again or contact me directly via email.');
-      }
-    } catch {
+    if (await sendMessage({ name, email, message })) {
+      setIsSuccess(true);
+      setStatusMessage('Message sent successfully! I will get back to you soon.');
+      setName('');
+      setEmail('');
+      setMessage('');
+      setTimeout(() => setIsSuccess(false), 3000);
+    } else {
       setStatusMessage('An error occurred. Please try again or contact me directly via email.');
     }
 

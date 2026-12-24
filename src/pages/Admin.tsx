@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { FolderKanban, Settings, Megaphone, ShieldCheck, Eye, Palette, UserRound, Clapperboard } from 'lucide-react';
+import { FolderKanban, Settings, Megaphone, ShieldCheck, Eye, Palette, UserRound, Clapperboard, Flag, MessageCircle, PanelTop } from 'lucide-react';
 
 const Admin = () => {
   return (
@@ -44,6 +44,30 @@ const Admin = () => {
           <div>
             <h3 className="text-xl font-bold mb-2">Avatar</h3>
             <p className="text-muted-foreground">Your intro: avatars, script, voice, clips and timing</p>
+          </div>
+        </Link>
+
+        <Link to="/admin/flag" className="glass p-6 rounded-lg hover:border-neon-cyan border border-transparent transition-colors flex items-start gap-4">
+          <Flag className="w-8 h-8 text-neon-cyan shrink-0 mt-1" />
+          <div>
+            <h3 className="text-xl font-bold mb-2">Flag</h3>
+            <p className="text-muted-foreground">Services, numbers, promotions, pictures and videos on your home page flag</p>
+          </div>
+        </Link>
+
+        <Link to="/admin/about-box" className="glass p-6 rounded-lg hover:border-neon-cyan border border-transparent transition-colors flex items-start gap-4">
+          <PanelTop className="w-8 h-8 text-neon-cyan shrink-0 mt-1" />
+          <div>
+            <h3 className="text-xl font-bold mb-2">About box</h3>
+            <p className="text-muted-foreground">Flag, AI Core box, picture or video in the About section, for phone and laptop</p>
+          </div>
+        </Link>
+
+        <Link to="/admin/assistant" className="glass p-6 rounded-lg hover:border-neon-cyan border border-transparent transition-colors flex items-start gap-4">
+          <MessageCircle className="w-8 h-8 text-neon-cyan shrink-0 mt-1" />
+          <div>
+            <h3 className="text-xl font-bold mb-2">Assistant</h3>
+            <p className="text-muted-foreground">The I logo chat: greeting, your own answers and messages</p>
           </div>
         </Link>
 

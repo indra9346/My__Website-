@@ -16,11 +16,13 @@ const GROUPS: { title: string; items: { key: keyof Visibility; label: string; no
   {
     title: 'Features',
     items: [
+      { key: 'homeFlag', label: 'You on the tower with the flag', note: 'The scene on the home page. What the flag shows is set on the Flag page.' },
+      { key: 'chatBot', label: 'I logo assistant', note: 'The chat button in the corner. Its words and answers are set on the Assistant page.' },
       { key: 'avatarIntro', label: 'Avatar intro', note: 'The introduction on the home page and its “Play my intro” button.' },
       { key: 'projectAds', label: 'AI ads on projects', note: 'The “AI ads” button on project cards. Each ad also has its own switch.' },
       { key: 'aiContent', label: 'Video Content page', note: 'The page of looping videos and its buttons in the top bar and on the home page.' },
       { key: 'aiModeButton', label: '“Go Into AI Mode” button', note: 'In the top bar and on the home page.' },
-      { key: 'aiCorePanel', label: 'AI Core Interface box', note: 'The robot with the diagnostic console in the About section.' },
+      { key: 'aiCorePanel', label: 'Box in the About section', note: 'The flag, AI Core box, picture or video beside your experience. Chosen on the About box page.' },
     ],
   },
 ];

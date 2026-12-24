@@ -151,7 +151,7 @@ const MobileNavOverlay = ({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={onClose}
-                className="nav-cta-secondary"
+                className="nav-cta-secondary glass-btn"
               >
                 <FileText size={16} className="mr-2" />
                 View Resume
@@ -160,7 +160,7 @@ const MobileNavOverlay = ({
                 href="/resume.pdf"
                 download="K_S_Indra_Kumar_Resume.pdf"
                 onClick={onClose}
-                className="nav-cta-primary"
+                className="nav-cta-primary glass-btn glass-btn-strong"
               >
                 <Download size={16} className="mr-2" />
                 Download Resume

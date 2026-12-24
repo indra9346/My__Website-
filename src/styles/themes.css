@@ -148,10 +148,6 @@
 [data-theme='light-gold'] .hero-name-accent {
   background-image: linear-gradient(100deg, #7a560a 0%, #a87a18 22%, #c9992c 42%, #8d660f 62%, #b8891f 84%, #7a560a 100%);
 }
-[data-theme='light-gold'] .hero-cta-primary { background: linear-gradient(180deg, #3b3016, #241d0d); color: #fbeec4; box-shadow: 0 14px 30px -16px rgb(60 42 4 / 0.8); }
-[data-theme='light-gold'] .hero-cta-primary:hover { box-shadow: 0 18px 34px -14px rgb(60 42 4 / 0.8); }
-[data-theme='light-gold'] .hero-cta-ghost { background: hsl(45 60% 99% / 0.7); border-color: #c4a75e; color: #3b3016; }
-[data-theme='light-gold'] .hero-cta-ghost:hover { background: #fff; border-color: #94690f; }
 [data-theme='light-gold'] .hero-photo-glow { background: radial-gradient(closest-side, rgb(214 170 60 / 0.4), transparent 75%); }
 [data-theme='light-gold'] .hero-photo-outline { border-color: #dcc68c; }
 [data-theme='light-gold'] .hero-photo-card { box-shadow: 0 30px 60px -30px rgb(92 68 14 / 0.65), 0 0 0 1px #e4d3a3; }

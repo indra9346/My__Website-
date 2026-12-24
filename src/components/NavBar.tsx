@@ -183,8 +183,8 @@ const NavBar = () => {
                 href="/resume.pdf"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="nav-resume px-4 py-2 rounded-md font-medium text-sm border border-neon-cyan text-neon-cyan hover:bg-neon-cyan hover:text-black transition-all"
-                whileHover={{ scale: 1.05, boxShadow: '0 0 15px rgb(var(--neon-cyan)/0.4)' }}
+                className="nav-resume px-4 py-2 rounded-md font-medium text-sm glass-btn"
+                whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
               >
                 View Resume
@@ -192,14 +192,14 @@ const NavBar = () => {
               <motion.a
                 href="/resume.pdf"
                 download="K_S_Indra_Kumar_Resume.pdf"
-                className="nav-resume px-4 py-2 rounded-md font-medium text-sm bg-neon-purple text-white hover:bg-neon-purple/80 transition-all"
-                whileHover={{ scale: 1.05, boxShadow: '0 0 15px rgb(var(--neon-purple)/0.4)' }}
+                className="nav-resume px-4 py-2 rounded-md font-medium text-sm glass-btn glass-btn-strong"
+                whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
               >
                 Download Resume
               </motion.a>
               {visibility.aiContent && (
-                <Link to="/ai-content" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md font-medium text-sm border border-neon-cyan text-neon-cyan hover:bg-neon-cyan/10 transition-colors">
+                <Link to="/ai-content" className="glass-btn px-4 py-2 rounded-md font-medium text-sm">
                   <Clapperboard size={15} aria-hidden="true" /> <span className="whitespace-nowrap">{theme.videoPage.button}</span>
                 </Link>
               )}

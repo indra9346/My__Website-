@@ -11,6 +11,7 @@ import PeekingRobotButton from './ai/PeekingRobotButton';
 import AvatarIntro from './avatar/AvatarIntro';
 import { useHeroIntro } from './avatar/useHeroIntro';
 import HeroBackdrop from './hero/HeroBackdrop';
+import TowerFlag from './flag/TowerFlag';
 import ProjectGroupMark from './projects/ProjectGroupMark';
 import hostingBabaLogo from '../assets/hosting-baba-logo.png';
 import photo480 from '../assets/profile/indra-kumar-fullstack-480.webp';
@@ -18,6 +19,8 @@ import photo720 from '../assets/profile/indra-kumar-fullstack-720.webp';
 import photo1086 from '../assets/profile/indra-kumar-fullstack-1086.webp';
 import { PROJECTS_QUERY_KEY, PROJECT_GROUPS, buildProjectGroups, fetchProjects, projectGroupMeta } from '@/lib/projects';
 import { goToProjectGroup } from '@/lib/smoothScroll';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { activeSlides } from '@/lib/flagSettings';
 
 const ROLES = ['Forward Deployed Engineer', 'Full Stack Developer', 'Software Developer', 'ERP & E-commerce Builder', 'AI Apps Developer'];
 
@@ -179,6 +182,9 @@ const HeroSection = () => {
   const intro = useHeroIntro();
   // The page comes in piece by piece, as the smoke of the buzzer clears (or once the person has left).
   const shown = !intro.holding;
+  const isMobile = useIsMobile();
+  const { flag } = theme;
+  const tower = visibility.homeFlag && (flag.showOnMobile || !isMobile) && (flag.showPerson || activeSlides(flag).length > 0);
 
   return (
     <section id="home" className="hero">
@@ -186,7 +192,7 @@ const HeroSection = () => {
       {intro.available && <AvatarIntro options={intro.avatar} playRequest={intro.playRequest} opening={intro.opening} mayStart={intro.mayStart} wholePage onReveal={intro.reveal} onFinish={intro.finish} />}
 
       <div className="hero-inner container mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="hero-grid">
+        <div className="hero-grid" data-tower={tower}>
           <motion.header className="hero-intro" variants={FORM.intro} initial="hidden" animate={shown ? 'visible' : 'hidden'}>
             <p className="hero-eyebrow">
               <MapPin size={13} aria-hidden="true" />
@@ -221,6 +227,8 @@ const HeroSection = () => {
               </span>
             </p>
           </motion.header>
+
+          {tower && <TowerFlag flag={flag} shown={shown} className="hero-tower" />}
 
           <HeroPhoto shown={shown} />
 
@@ -263,20 +271,20 @@ const HeroSection = () => {
             </ul>
 
             <div className="hero-actions">
-              <a href="#projects" className="hero-cta hero-cta-primary">
+              <a href="#projects" className="hero-cta glass-btn glass-btn-strong">
                 View my work
                 <ArrowDown size={17} aria-hidden="true" />
               </a>
-              <a href="/resume.pdf" target="_blank" rel="noopener noreferrer" className="hero-cta hero-cta-ghost">
+              <a href="/resume.pdf" target="_blank" rel="noopener noreferrer" className="hero-cta glass-btn">
                 <FileText size={17} aria-hidden="true" />
                 View Resume
               </a>
-              <a href="#contact" className="hero-cta hero-cta-ghost">
+              <a href="#contact" className="hero-cta glass-btn">
                 <Mail size={17} aria-hidden="true" />
                 Get in touch
               </a>
               {intro.available && (
-                <button type="button" onClick={intro.play} className="hero-cta hero-cta-ghost">
+                <button type="button" onClick={intro.play} className="hero-cta glass-btn">
                   <Play size={16} aria-hidden="true" />
                   Play my intro
                 </button>
@@ -285,7 +293,7 @@ const HeroSection = () => {
 
             {visibility.aiContent && (
               <div className="hero-ai hero-content">
-                <Link to="/ai-content" className="hero-content-link">
+                <Link to="/ai-content" className="hero-content-link glass-btn glass-btn-strong">
                   <Clapperboard size={19} aria-hidden="true" />
                   {theme.videoPage.button}
                 </Link>

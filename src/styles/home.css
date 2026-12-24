@@ -274,10 +274,6 @@
 .hero-cta:hover { transform: translateY(-2px); }
 .hero-cta:active { transform: translateY(0) scale(0.98); }
 .hero-cta:focus-visible { outline: 2px solid var(--hero-gold); outline-offset: 3px; }
-.hero-cta-primary { background: linear-gradient(90deg, #00c9ff 0%, #92fe9d 100%); color: #0b1740; box-shadow: 0 12px 30px -12px rgba(0, 201, 255, 0.75); }
-.hero-cta-primary:hover { box-shadow: 0 16px 36px -10px rgba(0, 201, 255, 0.85); }
-.hero-cta-ghost { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.32); color: #fff; }
-.hero-cta-ghost:hover { background: rgba(255, 255, 255, 0.16); border-color: #fff; }
 /* room above the button for the robot that climbs out of it */
 .hero-ai { display: flex; padding-top: 3.25rem; }
 .hero-ai > button { flex: 1 1 auto; }

@@ -64,11 +64,10 @@
     overflow-x: hidden;
   }
 
-  /* Hide native cursor on desktop devices that support hover */
-  @media (hover: hover) and (pointer: fine) {
-    * {
-      cursor: none !important;
-    }
+  /* The normal arrow steps aside only while the site's own cursor is on screen (CustomCursor.tsx) */
+  html.own-cursor,
+  html.own-cursor * {
+    cursor: none !important;
   }
 }
 
