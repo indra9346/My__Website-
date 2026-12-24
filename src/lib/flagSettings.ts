@@ -86,7 +86,8 @@ export const DEFAULT_FLAG: FlagOptions = {
   link: '#contact',
   showPerson: true,
   showSky: true,
-  showOnMobile: true,
+  // On phones the flag stands in the About section instead (lib/aboutBox.ts).
+  showOnMobile: false,
 };
 
 export const newSlide = (background: FlagSlide['background']): FlagSlide => ({

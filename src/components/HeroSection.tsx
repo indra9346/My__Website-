@@ -19,7 +19,7 @@ import photo720 from '../assets/profile/indra-kumar-fullstack-720.webp';
 import photo1086 from '../assets/profile/indra-kumar-fullstack-1086.webp';
 import { PROJECTS_QUERY_KEY, PROJECT_GROUPS, buildProjectGroups, fetchProjects, projectGroupMeta } from '@/lib/projects';
 import { goToProjectGroup } from '@/lib/smoothScroll';
-import { useIsMobile } from '@/hooks/use-mobile';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { activeSlides } from '@/lib/flagSettings';
 
 const ROLES = ['Forward Deployed Engineer', 'Full Stack Developer', 'Software Developer', 'ERP & E-commerce Builder', 'AI Apps Developer'];
@@ -182,7 +182,7 @@ const HeroSection = () => {
   const intro = useHeroIntro();
   // The page comes in piece by piece, as the smoke of the buzzer clears (or once the person has left).
   const shown = !intro.holding;
-  const isMobile = useIsMobile();
+  const isMobile = useMediaQuery('(max-width: 767px)');
   const { flag } = theme;
   const tower = visibility.homeFlag && (flag.showOnMobile || !isMobile) && (flag.showPerson || activeSlides(flag).length > 0);
 
